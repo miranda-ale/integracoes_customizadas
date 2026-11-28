@@ -88,7 +88,8 @@ class TestRoleNames(FrappeTestCase):
 		self.addCleanup(lambda: frappe.delete_doc("User", user.name, force=True, ignore_permissions=True))
 		with patch.object(rename_module, "RENAMES", ((old, new),)):
 			execute()
-		self.assertEqual(frappe.get_all("Role", filters={"name": old}, pluck="name"), [])
+		# Exact comparison in Python: the collation is case-insensitive, so a database match may hide a leftover.
+		self.assertNotIn(old, frappe.get_all("Role", filters={"name": old}, pluck="name"))
 		self.assertEqual(frappe.get_all("Role", filters={"name": new}, pluck="name"), [new])
 		self.assertEqual(frappe.get_all("Has Role", filters={"parent": user.name}, pluck="role"), [new])
 
@@ -120,8 +121,13 @@ class TestRoleNames(FrappeTestCase):
 		self.addCleanup(lambda: frappe.db.delete("Role", {"name": ("in", [variant])}))
 		frappe.get_doc({"doctype": "Role", "role_name": old, "desk_access": 1}).insert()
 		frappe.get_doc({"doctype": "Role", "role_name": variant, "desk_access": 1}).insert()
-		with patch.object(rename_module, "RENAMES", ((old, new),)):
+		with (
+			patch.object(rename_module, "RENAMES", ((old, new),)),
+			patch.object(rename_module.frappe, "log_error") as log_error,
+		):
 			execute()
+		log_error.assert_called_once()
+		self.assertTrue(log_error.call_args.kwargs["title"].startswith("s04_rename_roles"))
 		# Exact comparison in Python: the database collation may match the variant case-insensitively.
 		role_names = frappe.get_all("Role", filters={"name": ("in", [old, new, variant])}, pluck="name")
 		self.assertIn(old, role_names)

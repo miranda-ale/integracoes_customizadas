@@ -47,12 +47,15 @@ def _drop_old_links_of_holders_of_new(old, new):
 
 
 def _log_duplicate_custom_docperms(old, new):
-	"""Log (parent, permlevel) pairs that hold rows for both Roles; a merge does not delete them."""
-	rows = frappe.get_all("Custom DocPerm", fields=["parent", "role", "permlevel"])
+	"""Log (parent, permlevel, if_owner) keys that hold rows for both Roles; a merge does not delete them."""
+	rows = frappe.get_all(
+		"Custom DocPerm",
+		filters={"role": ("in", [old, new])},
+		fields=["parent", "role", "permlevel", "if_owner"],
+	)
 	by_key = {}
 	for row in rows:
-		if row.role in (old, new):
-			by_key.setdefault((row.parent, row.permlevel), set()).add(row.role)
+		by_key.setdefault((row.parent, row.permlevel, row.if_owner), set()).add(row.role)
 	duplicates = sorted(key for key, roles in by_key.items() if roles >= {old, new})
 	if duplicates:
 		frappe.log_error(

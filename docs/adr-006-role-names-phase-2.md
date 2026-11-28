@@ -18,7 +18,7 @@ DocTypes and Reports and in the Legal Workspace. No other app of the bench cites
   the old and the new Role both exist the old one is merged into the new, so no user loses access.
 - Hybrid rule (owner decision): the step runs when the old name exists exactly. If the new name also exists exactly, the
   old Role is merged into it (Has Role, Custom DocPerm and Workflow links move, the old Role is deleted). If only the new
-  name exists under an accent-insensitive match, the step is skipped (collision guard). Otherwise it is a plain rename.
+  name exists under an accent-insensitive match, the step is skipped and logged (Error Log title `s04_rename_roles skipped`). Otherwise it is a plain rename.
   Why not skip when the new name exists: a Role created by hand, or a previous migrate that synced fixtures without running
   s04 (for example a failed or partial migrate), can create `Integ Legal User` before this patch runs; a plain skip would
   leave the users with the old Role and no access to the Legal module. In a normal migrate fixtures sync after all patches.
