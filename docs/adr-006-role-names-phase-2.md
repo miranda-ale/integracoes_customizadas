@@ -19,9 +19,11 @@ DocTypes and Reports and in the Legal Workspace. No other app of the bench cites
 - Hybrid rule (owner decision): the step runs when the old name exists exactly. If the new name also exists exactly, the
   old Role is merged into it (Has Role, Custom DocPerm and Workflow links move, the old Role is deleted). If only the new
   name exists under an accent-insensitive match, the step is skipped (collision guard). Otherwise it is a plain rename.
-  Why not skip when the new name exists: the fixtures or a hand-made Role can create `Integ Legal User` before this patch
-  runs; a plain skip would leave the users with the old Role and no access to the Legal module.
-- The exact-name check does not use SQL: `frappe.db.exists` ignores accents and case.
+  Why not skip when the new name exists: a Role created by hand, or a previous migrate that synced fixtures without running
+  s04 (for example a failed or partial migrate), can create `Integ Legal User` before this patch runs; a plain skip would
+  leave the users with the old Role and no access to the Legal module. In a normal migrate fixtures sync after all patches.
+- The exact-name check uses no hand-written SQL: `frappe.get_all` plus an exact Python comparison, because
+  `frappe.db.exists` ignores accents and case.
 - Code, DocType and Report JSON permissions, the fixture, the export filter in `hooks.py`, tests and documentation use
   the new name.
 
@@ -31,6 +33,12 @@ DocTypes and Reports and in the Legal Workspace. No other app of the bench cites
   cite the Role as free text. Search the real site before L5.
 - Whoever has the old Role keeps it under the new name; no permission is added or removed.
 - Rollback: restore the backup taken before `bench migrate`. There is no reverse patch.
+
+## Open items
+
+- The Role Profile named `Usuário Jurídico` keeps its accented name (only its Has Role rows are rewritten) and needs its
+  own decision.
+- Duplicate Custom DocPerm rows after a merge are logged, not merged.
 
 ## Evidence
 
