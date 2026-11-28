@@ -16,6 +16,11 @@ DocTypes and Reports and in the Legal Workspace. No other app of the bench cites
 
 - Patch `s04_rename_roles` (`[pre_model_sync]`): `frappe.rename_doc` rewrites the links and the `role_name` field. When
   the old and the new Role both exist the old one is merged into the new, so no user loses access.
+- Hybrid rule (owner decision): the step runs when the old name exists exactly. If the new name also exists exactly, the
+  old Role is merged into it (Has Role, Custom DocPerm and Workflow links move, the old Role is deleted). If only the new
+  name exists under an accent-insensitive match, the step is skipped (collision guard). Otherwise it is a plain rename.
+  Why not skip when the new name exists: the fixtures or a hand-made Role can create `Integ Legal User` before this patch
+  runs; a plain skip would leave the users with the old Role and no access to the Legal module.
 - The exact-name check does not use SQL: `frappe.db.exists` ignores accents and case.
 - Code, DocType and Report JSON permissions, the fixture, the export filter in `hooks.py`, tests and documentation use
   the new name.

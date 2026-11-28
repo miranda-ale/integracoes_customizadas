@@ -3,10 +3,13 @@
 
 """Phase 2: the Role created by the app carries the name the s04 patch renames to."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from integracoes_customizadas.juridico.setup import ROLES_WORKSPACE
+from integracoes_customizadas.patches import s04_rename_roles as rename_module
 from integracoes_customizadas.patches.s04_rename_roles import RENAMES, execute
 
 
@@ -43,3 +46,48 @@ class TestRoleNames(FrappeTestCase):
 			frappe.get_doc({"doctype": "Role", "role_name": name, "desk_access": 1}).insert()
 		execute()
 		self.assertEqual(frappe.get_all("Role", filters={"name": ("in", [old, new])}, pluck="name"), [new])
+
+	def _throwaway_pair(self):
+		old, new = "Test Rename Old Integ", "Test Rename New Integ"
+		frappe.db.delete("Role", {"name": ("in", [old, new])})
+		self.addCleanup(lambda: frappe.db.delete("Role", {"name": ("in", [old, new])}))
+		return old, new
+
+	def test_throwaway_only_old_exists_is_renamed_with_user_link(self):
+		old, new = self._throwaway_pair()
+		frappe.get_doc({"doctype": "Role", "role_name": old, "desk_access": 1}).insert()
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "role-rename-only-old@example.com",
+				"first_name": "Role Rename Only Old",
+				"roles": [{"role": old}],
+				"send_welcome_email": 0,
+			}
+		).insert()
+		self.addCleanup(lambda: frappe.delete_doc("User", user.name, force=True, ignore_permissions=True))
+		with patch.object(rename_module, "RENAMES", ((old, new),)):
+			execute()
+		self.assertEqual(frappe.get_all("Role", filters={"name": old}, pluck="name"), [])
+		self.assertEqual(frappe.get_all("Role", filters={"name": new}, pluck="name"), [new])
+		self.assertEqual(frappe.get_all("Has Role", filters={"parent": user.name}, pluck="role"), [new])
+
+	def test_throwaway_both_exist_merges_without_duplicate_error(self):
+		old, new = self._throwaway_pair()
+		for name in (old, new):
+			frappe.get_doc({"doctype": "Role", "role_name": name, "desk_access": 1}).insert()
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "role-rename-both@example.com",
+				"first_name": "Role Rename Both",
+				"roles": [{"role": old}],
+				"send_welcome_email": 0,
+			}
+		).insert()
+		self.addCleanup(lambda: frappe.delete_doc("User", user.name, force=True, ignore_permissions=True))
+		with patch.object(rename_module, "RENAMES", ((old, new),)):
+			execute()
+		self.assertEqual(frappe.get_all("Role", filters={"name": old}, pluck="name"), [])
+		self.assertEqual(frappe.get_all("Role", filters={"name": new}, pluck="name"), [new])
+		self.assertEqual(frappe.get_all("Has Role", filters={"parent": user.name}, pluck="role"), [new])
