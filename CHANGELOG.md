@@ -7,6 +7,7 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 - Fix: patch `s02` renames the accented Juridico Reports and Workspace (and the Reports' Custom Roles) instead of deleting them; its existence check is now exact (accent-sensitive).
 - Patch `s04` renames the old Role to `Integ Legal User`; it merges when both names exist exactly (users holding both end with one Has Role row) and skips with a log entry when only an accent/case variant of the new name exists. See `docs/adr-006-role-names-phase-2.md`.
+- Patch `s04` removes identical duplicate Custom DocPerm rows of the new Role after the merge (keeps the oldest); rows that differ in a flag are kept and logged (grouped by parent, permlevel and `if_owner`), and an old Role that exists only as an accent/case variant is logged as skipped.
 - Reports, Print Formats, Dashboard Charts, Number Cards, the Dashboard, the Workspaces (`Integ Legal`, `Integ Exams`, `Integ Integrations`) and
   the HTML block `Integ Reports`: English names with the `Integ` prefix (patch `s03`, see `docs/adr-005-persisted-names-phase-2-wave-2.md`).
   pt-BR labels in the new `translations/pt-BR.csv`.
