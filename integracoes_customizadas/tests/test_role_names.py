@@ -159,6 +159,39 @@ class TestRoleNames(FrappeTestCase):
 		self.addCleanup(
 			lambda: frappe.db.delete("Custom DocPerm", {"role": ("in", [old, new]), "parent": "ToDo"})
 		)
+		self.addCleanup(lambda: frappe.clear_cache(doctype="ToDo"))
+
+	def test_throwaway_docperms_differing_only_in_if_owner_are_kept_without_log(self):
+		old, new = self._throwaway_pair()
+		self._clean_todo_docperms(old, new)
+		for name in (old, new):
+			frappe.get_doc({"doctype": "Role", "role_name": name, "desk_access": 1}).insert()
+		for if_owner in (0, 1):
+			frappe.get_doc(
+				{
+					"doctype": "Custom DocPerm",
+					"parent": "ToDo",
+					"role": new,
+					"permlevel": 0,
+					"read": 1,
+					"write": 1,
+					"if_owner": if_owner,
+				}
+			).insert(ignore_permissions=True)
+		with (
+			patch.object(rename_module, "RENAMES", ((old, new),)),
+			patch.object(rename_module.frappe, "log_error") as log_error,
+		):
+			execute()
+		titles = [call.kwargs["title"] for call in log_error.call_args_list]
+		self.assertNotIn("s04_rename_roles: duplicate Custom DocPerm", titles)
+		rows = frappe.get_all(
+			"Custom DocPerm",
+			filters={"role": new, "parent": "ToDo"},
+			fields=["if_owner"],
+			order_by="if_owner asc",
+		)
+		self.assertEqual([row.if_owner for row in rows], [0, 1])
 
 	def test_throwaway_identical_docperms_keep_one_row(self):
 		old, new = self._throwaway_pair()

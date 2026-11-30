@@ -42,7 +42,8 @@ DocTypes and Reports and in the Legal Workspace. No other app of the bench cites
 - Duplicate Custom DocPerm rows after a merge (owner decision, 2026-11-30): rows identical in parent, permlevel and every
   permission flag (including `if_owner`) are deduplicated, keeping the oldest row (lowest `creation`, then `name`). Rows that
   differ in any flag are NOT merged nor deleted (OR-merging permissions is a business decision); they are logged as
-  `s04_rename_roles: duplicate Custom DocPerm` with the (parent, permlevel) pairs. This answers conditions 4 and 5 of PR #27:
+  `s04_rename_roles: duplicate Custom DocPerm` with the (parent, permlevel, if_owner) groups; a role may validly hold an
+  `if_owner=0` and an `if_owner=1` row at the same permlevel, so `if_owner` is part of the grouping key. This answers conditions 4 and 5 of PR #27:
   identical duplicates are removed, differing ones are logged, and a variant-only old Role is logged as skipped.
 
 ## Evidence

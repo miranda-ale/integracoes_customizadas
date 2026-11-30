@@ -94,16 +94,18 @@ def _dedupe_identical_custom_docperms(new):
 
 
 def _log_duplicate_custom_docperms(new):
-	"""Log (parent, permlevel) pairs that still hold more than one row of the new Role: they differ in some flag."""
+	"""Log (parent, permlevel, if_owner) groups that still hold more than one row of the new Role: they differ in some flag."""
 	counts = {}
 	for row in _custom_docperms_of(new):
-		key = (row.parent, row.permlevel)
+		key = (row.parent, row.permlevel, row.if_owner)
 		counts[key] = counts.get(key, 0) + 1
 	duplicates = sorted(key for key, count in counts.items() if count > 1)
 	if duplicates:
 		frappe.log_error(
 			title="s04_rename_roles: duplicate Custom DocPerm",
-			message=f"{new!r}: (parent, permlevel) pairs with differing rows, not merged: {duplicates!r}",
+			message=(
+				f"{new!r}: (parent, permlevel, if_owner) groups with differing rows, not merged: {duplicates!r}"
+			),
 		)
 
 
