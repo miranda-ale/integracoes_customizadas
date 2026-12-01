@@ -10,6 +10,7 @@ from frappe.utils import cstr, get_url_to_form, md_to_html, strip_html
 
 from integracoes_customizadas import institutional_email
 from integracoes_customizadas.whatsapp.delivery import nome_anexo, normalize_phone
+from integracoes_customizadas.whatsapp.template_sandbox import render_notification
 
 CORPO_INSTITUCIONAL = "_corpo_institucional"
 
@@ -61,12 +62,17 @@ def corpo_do_email(alert, doc, context):
 	"""HTML institucional do e-mail da regra, ou None quando não há layout (sem clm) ou a mensagem já o tem."""
 	if not alert.message or not institutional_email._render_email():
 		return None
-	corpo = frappe.render_template(alert.message, context)
+	try:
+		corpo = render_notification(alert.message, context)
+		titulo = strip_html(render_notification(alert.subject, context)) if alert.subject else alert.name
+	except Exception:
+		# Outside the app's sandbox (e.g. a data lookup): Frappe sends its own e-mail, without the layout.
+		frappe.log_error(frappe.get_traceback(), "Falha ao renderizar o e-mail institucional da notificação")
+		return None
 	if institutional_email.ja_institucional(corpo):
 		return None
 	if alert.get("message_type") == "Markdown":
 		corpo = md_to_html(corpo)
-	titulo = strip_html(frappe.render_template(alert.subject, context)) if alert.subject else alert.name
 	referencia = (doc.parenttype, doc.parent) if doc.meta.istable else (doc.doctype, doc.name)
 	return institutional_email.corpo(titulo, corpo, acao=(_("Abrir documento"), get_url_to_form(*referencia)))
 
@@ -119,7 +125,7 @@ def recipient_phones(alert, doc, context):
 	extras = alert.get("whatsapp_numeros_extras")
 	if extras:
 		try:
-			rendered = frappe.render_template(extras, context)
+			rendered = render_notification(extras, context)
 		except Exception:
 			frappe.log_error(frappe.get_traceback(), "Falha nos números extras da notificação WhatsApp")
 		else:
@@ -140,8 +146,8 @@ def render_message(alert, context, destino=None, info=None):
 	body_template = alert.message or ""
 	if body_template.strip() == "Add your message here":
 		body_template = alert.notification_message or ""
-	subject = frappe.render_template(subject_template, context) if subject_template else ""
-	body = frappe.render_template(body_template, context) if body_template else ""
+	subject = render_notification(subject_template, context)
+	body = render_notification(body_template, context)
 	subject = BeautifulSoup(subject, "html.parser").get_text(" ", strip=True)
 	body = BeautifulSoup(body, "html.parser").get_text("\n", strip=True)
 	text = "\n\n".join(part for part in [subject, body] if part)

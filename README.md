@@ -43,6 +43,13 @@ There are also cross-cutting features: [uppercase normalization of records](#rec
   `completar_variantes_modelo_whatsapp` complete the existing ones (those without a seed go to the Error Log).
 - Extension hooks: `whatsapp_contexto_extra` (extra variables in the template context) and
   `evolution_webhook_handlers`.
+- **Template sandbox** (`whatsapp/template_sandbox.py`): Modelo WhatsApp texts and the Notification texts this app
+  renders (institutional e-mail body, WhatsApp fallback text, additional numbers) render in the app's own Jinja
+  sandbox. Documents in the context are read-only views (fields, child tables, `get`, `get_formatted`); Notification
+  texts get `_`, Frappe's basic filters and formatting helpers (`frappe.bold`, `frappe.format_date`,
+  `frappe.format_value`, `frappe.utils.*` formatting and link helpers), but no data access (`frappe.get_doc`,
+  `frappe.get_all`, `frappe.db`) and no `{% include %}`. A Notification e-mail body that does not render in the sandbox
+  is logged and sent by Frappe without the institutional layout.
 
 **Connection and instances**
 
