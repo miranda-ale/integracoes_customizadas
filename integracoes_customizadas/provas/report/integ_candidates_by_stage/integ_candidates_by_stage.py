@@ -36,25 +36,16 @@ def get_columns():
 
 
 def get_data(filters):
-	conditions = ""
-	values = {}
+	# Every filter key is always bound; a falsy value (missing or empty) becomes None,
+	# which disables its condition in the static SQL below.
+	values = {
+		"edital": filters.get("edital") or None,
+		"etapa": filters.get("etapa") or None,
+		"status": filters.get("status") or None,
+	}
 
-	if filters.get("edital"):
-		conditions += " AND e.name = %(edital)s"
-		values["edital"] = filters.get("edital")
-
-	if filters.get("etapa"):
-		conditions += " AND ec.etapa_atual = %(etapa)s"
-		values["etapa"] = filters.get("etapa")
-
-	if filters.get("status"):
-		conditions += " AND ec.status_candidato = %(status)s"
-		values["status"] = filters.get("status")
-
-	# {conditions} so recebe fragmentos constantes; os valores vao em parametros nomeados.
-	# nosemgrep: frappe-sql-format-injection
 	data = frappe.db.sql(
-		f"""
+		"""
 		SELECT
 			e.name as edital,
 			e.titulo as titulo_edital,
@@ -66,7 +57,10 @@ def get_data(filters):
 		FROM `tabEdital` e
 		INNER JOIN `tabEdital Candidato Item` ec ON ec.parent = e.name
 		LEFT JOIN `tabEdital Etapa Item` ee ON ee.parent = e.name AND ee.interview_round = ec.etapa_atual
-		WHERE 1=1 {conditions}
+		WHERE 1=1
+			AND (%(edital)s IS NULL OR e.name = %(edital)s)
+			AND (%(etapa)s IS NULL OR ec.etapa_atual = %(etapa)s)
+			AND (%(status)s IS NULL OR ec.status_candidato = %(status)s)
 		ORDER BY e.name, ee.ordem, ec.applicant_name
 	""",
 		values,
