@@ -12,7 +12,8 @@ prettier/eslint). This ADR records the standardization applied to this repositor
 
 ## Decision
 
-1. **Python: minimum 3.11 kept** (`target-version = "py311"`, `requires-python = ">=3.11"`, `linter.yml` on 3.11),
+1. **Python: minimum 3.11 kept** (`target-version = "py311"`, `requires-python = ">=3.11"`; `linter.yml` runs on 3.12 in
+   every job since 2026-12-01, matching production),
    due to a production constraint: the production/staging images are confirmed on Python 3.12. **Migration target for
    Frappe v16: `>=3.13`** (`target-version = "py313"`, `requires-python = ">=3.13"`, consistent `linter.yml` and
    `ci.yml`), to be done at migration time. `ci.yml` now runs Python 3.12 (previously 3.14) to reflect production:
@@ -61,6 +62,10 @@ prettier/eslint). This ADR records the standardization applied to this repositor
     `Item.custom_código_bionexo`, used by `importacao_bionexo.py` and also absent from fixtures/patches. **A clean
     install of the app depends on those DocTypes, which are not in the app**: separate product task (create them in
     the app or remove/condition the fields).
+16. **CI linter on Python 3.12; semgrep stays in diff mode (2026-12-01).** Every `linter.yml` job runs Python 3.12,
+    the production/staging version. `semgrep ci` keeps scanning only the changes of each pull request: a full scan of
+    the repository (`semgrep scan`) reported 65 findings, and the switch to the full scan comes after that backlog is
+    cleared (mechanical findings first, the rest through owner cards).
 
 ## Consequences
 

@@ -5,6 +5,7 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 ## Unreleased
 
+- CI: every `linter.yml` job runs Python 3.12 (was 3.11); semgrep stays in diff mode (`semgrep ci`) until the full-scan backlog is cleared (ADR-003 decision 16).
 - Refactor (no behavior change): the provas Script Reports `Integ Candidates By Stage`, `Integ Candidates By Status` and `Integ Notice Comparison` send a static SQL string (`%(key)s IS NULL OR ...` with every filter key bound, empty filters as `NULL`) instead of interpolating `conditions`; their three `nosemgrep` markers are removed.
 - Fix: patch `s02` renames the accented Juridico Reports and Workspace (and the Reports' Custom Roles) instead of deleting them; its existence check is now exact (accent-sensitive).
 - Patch `s04` renames the old Role to `Integ Legal User`; it merges when both names exist exactly (users holding both end with one Has Role row) and skips with a log entry when only an accent/case variant of the new name exists. See `docs/adr-006-role-names-phase-2.md`.
