@@ -41,22 +41,16 @@ def get_columns():
 
 
 def get_data(filters):
-	conditions = ""
-	values = {}
-
-	if filters.get("status"):
-		conditions += " AND e.status = %(status)s"
-		values["status"] = filters.get("status")
-
-	if filters.get("vaga"):
-		conditions += " AND e.job_opening = %(vaga)s"
-		values["vaga"] = filters.get("vaga")
+	# Every filter key is always bound; a falsy value (missing or empty) becomes None,
+	# which disables its condition in the static SQL below.
+	values = {
+		"status": filters.get("status") or None,
+		"vaga": filters.get("vaga") or None,
+	}
 
 	# Busca editais
-	# {conditions} so recebe fragmentos constantes; os valores vao em parametros nomeados.
-	# nosemgrep: frappe-sql-format-injection
 	editais = frappe.db.sql(
-		f"""
+		"""
 		SELECT
 			e.name as edital,
 			e.titulo,
@@ -65,7 +59,9 @@ def get_data(filters):
 			e.status,
 			(SELECT COUNT(*) FROM `tabEdital Etapa Item` WHERE parent = e.name) as total_etapas
 		FROM `tabEdital` e
-		WHERE 1=1 {conditions}
+		WHERE 1=1
+			AND (%(status)s IS NULL OR e.status = %(status)s)
+			AND (%(vaga)s IS NULL OR e.job_opening = %(vaga)s)
 		ORDER BY e.modified DESC
 	""",
 		values,
