@@ -21,7 +21,7 @@ class ModeloWhatsApp(Document):
 			try:
 				_ENV.from_string(texto)
 			except TemplateSyntaxError as exc:
-				frappe.throw(_("Erro de sintaxe em {0}: {1}").format(self.meta.get_label(campo), exc))
+				frappe.throw(_("Erro de sintaxe em {0}: {1}").format(_(self.meta.get_label(campo)), exc))
 		for variante in self.variantes or []:
 			try:
 				_ENV.from_string(variante.mensagem or "")
