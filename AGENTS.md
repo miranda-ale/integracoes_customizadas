@@ -11,8 +11,9 @@ The rest of the repository instructions are in `CLAUDE.md`. Version rule:
 ## Lint and pre-commit
 
 - Run `pre-commit install` once after cloning the repository.
-- CI (`.github/workflows/linter.yml`, Python 3.12 in every job) runs pre-commit, semgrep and pip-audit. Semgrep runs in
-  diff mode (`semgrep ci`, only the changes of the pull request); the full scan comes after the backlog is cleared.
+- CI (`.github/workflows/linter.yml`, Python 3.12 in every job) runs pre-commit, semgrep and pip-audit. Semgrep runs a
+  full scan of the repository (`semgrep scan --error`) on every run of the linter job; any finding fails it. A new
+  `nosemgrep` needs an owner decision and a justification on the line above (ADR-003 decision 17).
 - Lint and CI standardization decisions: [docs/adr-003-lint-and-ci-standardization.md](docs/adr-003-lint-and-ci-standardization.md).
 
 ## Language and naming
