@@ -300,23 +300,59 @@ class TestWebhook(unittest.TestCase):
 			with self.assertRaises(ValueError):
 				webhook.despachar_evento(ruim)
 
-	def test_endpoint_desligado_responde_501(self):
+	def _call_webhook(self, configured, header, enabled, **extra_patches):
+		"""Call the guest endpoint with the given secret, request header and enabled flag."""
 		frappe.local.response = frappe._dict()
-		with patch.object(webhook.frappe.db, "get_single_value", return_value=0):
-			webhook.webhook_evolution()
-		self.assertEqual(frappe.local.response["http_status_code"], 501)
-
-	def test_endpoint_de_convidado_nao_processa_nem_expoe_nada(self):
-		"""Guest endpoint (kept by owner decision): enabled or not, it reads no payload and dispatches nothing."""
-		for habilitado in (0, 1):
-			frappe.local.response = frappe._dict()
-			with (
-				patch.object(webhook.frappe.db, "get_single_value", return_value=habilitado),
-				patch.object(webhook, "despachar_evento") as despachar,
-				patch.object(webhook.frappe, "get_hooks") as get_hooks,
-			):
+		with (
+			patch.object(webhook, "get_decrypted_password", return_value=configured),
+			patch.object(webhook.frappe, "get_request_header", return_value=header) as get_header,
+			patch.object(webhook.frappe.db, "get_single_value", return_value=enabled) as get_single,
+			patch.object(webhook, "despachar_evento") as despachar,
+			patch.object(webhook.frappe, "get_hooks") as get_hooks,
+		):
+			if "handler" in extra_patches:
+				with patch.object(webhook, "_handle_enabled_request", extra_patches["handler"]):
+					resposta = webhook.webhook_evolution()
+			else:
 				resposta = webhook.webhook_evolution()
-			self.assertEqual(frappe.local.response["http_status_code"], 501)
-			self.assertEqual(list(resposta), ["erro"])
-			despachar.assert_not_called()
-			get_hooks.assert_not_called()
+		get_header.assert_called_with(webhook.SECRET_HEADER)
+		return resposta, get_single, despachar, get_hooks
+
+	def _assert_rejected(self, resposta, get_single, despachar, get_hooks):
+		self.assertEqual(frappe.local.response["http_status_code"], 401)
+		self.assertIsNone(resposta)
+		get_single.assert_not_called()
+		despachar.assert_not_called()
+		get_hooks.assert_not_called()
+
+	def test_sem_segredo_configurado_responde_401(self):
+		for configurado in (None, ""):
+			for habilitado in (0, 1):
+				self._assert_rejected(*self._call_webhook(configurado, CHAVE, habilitado))
+
+	def test_chave_errada_ou_ausente_responde_401(self):
+		for cabecalho in (None, "", "outra-chave", CHAVE + "x"):
+			for habilitado in (0, 1):
+				self._assert_rejected(*self._call_webhook(CHAVE, cabecalho, habilitado))
+
+	def test_chave_certa_e_desligado_responde_501(self):
+		resposta, get_single, despachar, get_hooks = self._call_webhook(CHAVE, CHAVE, 0)
+		self.assertEqual(frappe.local.response["http_status_code"], 501)
+		self.assertEqual(resposta, {"erro": "Webhook desabilitado."})
+		get_single.assert_called_once_with("Configuracoes WhatsApp", "webhook_habilitado")
+		despachar.assert_not_called()
+		get_hooks.assert_not_called()
+
+	def test_chave_certa_e_ligado_chega_ao_tratamento(self):
+		handler = MagicMock(return_value={"ok": True})
+		resposta, _, _, _ = self._call_webhook(CHAVE, CHAVE, 1, handler=handler)
+		handler.assert_called_once_with()
+		self.assertEqual(resposta, {"ok": True})
+
+	def test_chave_certa_e_ligado_sem_mapeamento_responde_501(self):
+		"""Event mapping is not implemented yet: the enabled path answers 501 and dispatches nothing."""
+		resposta, _, despachar, get_hooks = self._call_webhook(CHAVE, CHAVE, 1)
+		self.assertEqual(frappe.local.response["http_status_code"], 501)
+		self.assertEqual(list(resposta), ["erro"])
+		despachar.assert_not_called()
+		get_hooks.assert_not_called()

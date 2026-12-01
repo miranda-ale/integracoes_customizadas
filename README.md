@@ -63,7 +63,9 @@ There are also cross-cutting features: [uppercase normalization of records](#rec
   `normalizar_numero_br`; no retry on send.
 - **Envio WhatsApp:** record per recipient with state, instance, variant, format and file, and a **Resend** button for
   failures.
-- The Evolution webhook endpoint is **reserved and turned off** (answers HTTP 501).
+- The Evolution webhook endpoint is **reserved and turned off**. Every request is authenticated first by the shared
+  secret (header `X-Webhook-Secret`): without a configured secret, without the header or with a wrong key it answers
+  HTTP 401 with no body; authenticated, it answers HTTP 501 (disabled, or enabled but event handling not implemented).
 - E-mails of Notifications (E-mail channel), of the WhatsApp Template (E-mail channel or fallback) and of the Edital
   stage advance use the institutional layout of `clm` (`institutional_email.py`, weak dependency).
 - Settings and send records are restricted to system administrators.
@@ -221,6 +223,10 @@ check) and the pending patches.
 3. Create or review the **Modelo WhatsApp** (at least 10 active variants).
 4. On the desired **Notification** rules, check **Also send by WhatsApp** and choose the Template.
 5. Check **Envio WhatsApp** to see the result per recipient and resend the records with state **Failed**.
+6. Webhook secret (reserved endpoint `/api/method/integracoes_customizadas.whatsapp.webhook.webhook_evolution`): fill
+   in **Segredo do webhook** (`webhook_segredo`) in **Configuracoes WhatsApp** with a long random value and configure
+   the Evolution API instance webhook to send it in the `X-Webhook-Secret` header. [VERIFICAR] the custom-header
+   support of the Evolution API version in use. Without the secret every call answers HTTP 401.
 
 ## Development
 
