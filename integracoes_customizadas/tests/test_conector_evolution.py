@@ -305,3 +305,18 @@ class TestWebhook(unittest.TestCase):
 		with patch.object(webhook.frappe.db, "get_single_value", return_value=0):
 			webhook.webhook_evolution()
 		self.assertEqual(frappe.local.response["http_status_code"], 501)
+
+	def test_endpoint_de_convidado_nao_processa_nem_expoe_nada(self):
+		"""Guest endpoint (kept by owner decision): enabled or not, it reads no payload and dispatches nothing."""
+		for habilitado in (0, 1):
+			frappe.local.response = frappe._dict()
+			with (
+				patch.object(webhook.frappe.db, "get_single_value", return_value=habilitado),
+				patch.object(webhook, "despachar_evento") as despachar,
+				patch.object(webhook.frappe, "get_hooks") as get_hooks,
+			):
+				resposta = webhook.webhook_evolution()
+			self.assertEqual(frappe.local.response["http_status_code"], 501)
+			self.assertEqual(list(resposta), ["erro"])
+			despachar.assert_not_called()
+			get_hooks.assert_not_called()

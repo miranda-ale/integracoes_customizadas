@@ -4,6 +4,13 @@ import frappe
 from busca_cnpj.cnpj import validate_cpf
 from frappe import _
 
+# Employee CPF columns the lookup may use; each query is built from the constant column name, never from input.
+_CPF_QUERIES = {
+	"custom_cpf": """select name from `tabEmployee`
+		where replace(replace(replace(`custom_cpf`, '.', ''), '-', ''), ' ', '') = %s
+		limit 2""",
+}
+
 
 def _campo_cpf_employee() -> str | None:
 	"""Campo de CPF do Employee (criado pelo app rh_brasil)."""
@@ -11,15 +18,13 @@ def _campo_cpf_employee() -> str | None:
 
 
 def _employee_por_cpf(cpf: str, campo: str) -> str | None:
+	query = _CPF_QUERIES.get(campo)
+	if query is None:
+		raise ValueError(f"Unsupported Employee CPF column: {campo!r}")
 	digitos = "".join(c for c in cpf if c.isdigit())
 	if not validate_cpf(digitos):
 		return None
-	encontrados = frappe.db.sql(
-		f"""select name from `tabEmployee`
-		where replace(replace(replace(`{campo}`, '.', ''), '-', ''), ' ', '') = %s
-		limit 2""",
-		digitos,
-	)
+	encontrados = frappe.db.sql(query, digitos)
 	# Mais de um resultado é ambíguo (ex.: recontratação); não vincula automaticamente.
 	return encontrados[0][0] if len(encontrados) == 1 else None
 

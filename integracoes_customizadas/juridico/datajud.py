@@ -827,7 +827,8 @@ def sincronizar_processos_acompanhados():
 		_abrir_ou_manter_circuito(config, tipo_falha_saude)
 		coletor.persistir()
 		config.save(ignore_permissions=True)
-		frappe.db.commit()
+		# The circuit-breaker state of the external DataJud sync must persist even if the job fails later.
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
 		return
 
 	processos = frappe.get_all(
@@ -860,4 +861,5 @@ def sincronizar_processos_acompanhados():
 	if houve_sucesso:
 		config.ultima_sincronizacao_sucesso = now_datetime()
 	config.save(ignore_permissions=True)
-	frappe.db.commit()
+	# The circuit-breaker state of the external DataJud sync must persist even if the job fails later.
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit

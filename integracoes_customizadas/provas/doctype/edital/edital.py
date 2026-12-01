@@ -32,9 +32,13 @@ class Edital(Document):
 						"Job Applicant", candidato.job_applicant, "edital", self.name, update_modified=False
 					)
 				except Exception:
-					pass  # Campo pode não existir se Custom Field não foi criado
-
-		frappe.db.commit()
+					# The Custom Field may be missing: log it and keep saving (the save must not break).
+					frappe.log_error(
+						title="Edital: falha ao sincronizar o edital no Job Applicant",
+						message=frappe.get_traceback(),
+						reference_doctype="Job Applicant",
+						reference_name=candidato.job_applicant,
+					)
 
 	def validar_etapas(self):
 		"""Valida que há pelo menos uma etapa definida."""
