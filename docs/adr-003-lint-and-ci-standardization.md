@@ -12,7 +12,8 @@ prettier/eslint). This ADR records the standardization applied to this repositor
 
 ## Decision
 
-1. **Python: minimum 3.11 kept** (`target-version = "py311"`, `requires-python = ">=3.11"`, `linter.yml` on 3.11),
+1. **Python: minimum 3.11 kept** (`target-version = "py311"`, `requires-python = ">=3.11"`; `linter.yml` runs on 3.12 in
+   every job since 2026-12-01, matching production),
    due to a production constraint: the production/staging images are confirmed on Python 3.12. **Migration target for
    Frappe v16: `>=3.13`** (`target-version = "py313"`, `requires-python = ">=3.13"`, consistent `linter.yml` and
    `ci.yml`), to be done at migration time. `ci.yml` now runs Python 3.12 (previously 3.14) to reflect production:
@@ -61,6 +62,21 @@ prettier/eslint). This ADR records the standardization applied to this repositor
     `Item.custom_código_bionexo`, used by `importacao_bionexo.py` and also absent from fixtures/patches. **A clean
     install of the app depends on those DocTypes, which are not in the app**: separate product task (create them in
     the app or remove/condition the fields).
+16. **CI linter on Python 3.12; semgrep stays in diff mode (2026-12-01).** Every `linter.yml` job runs Python 3.12,
+    the production/staging version. `semgrep ci` keeps scanning only the changes of each pull request: a full scan of
+    the repository (`semgrep scan`) reported 65 findings, and the switch to the full scan comes after that backlog is
+    cleared (mechanical findings first, the rest through owner cards).
+17. **Semgrep full scan in CI (2026-12-01; supersedes the diff mode of decision 16).** The backlog went 65 -> 13 -> 0
+    findings: mechanical fixes, owner decisions and justified `nosemgrep` markers. The last finding, the guest
+    webhook `webhook_evolution`, stays a guest endpoint (the Evolution API has no Frappe session) and now
+    authenticates every request before anything else: the shared secret `webhook_segredo` (Password field of
+    `Configuracoes WhatsApp`, already in the DocType) is compared with the `X-Webhook-Secret` request header through
+    `hmac.compare_digest`; a missing secret, a missing header or a mismatch answers HTTP 401 with no body and no
+    processing. With that check the flagged line carries `# nosemgrep: guest-whitelisted-method` and the
+    justification on the line above. The header name is [VERIFICAR] with the provider (the Evolution API must be
+    configured to send it as a custom webhook header). `linter.yml` runs
+    `semgrep scan --error --metrics=off --config ./frappe-semgrep-rules/rules --config r/python.lang.correctness .`
+    with no event condition on the job (pull request and manual dispatch).
 
 ## Consequences
 

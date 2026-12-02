@@ -9,10 +9,9 @@ import frappe
 from bs4 import BeautifulSoup
 from frappe import _
 from frappe.utils import cstr, format_datetime, formatdate, get_datetime
-from jinja2.sandbox import SandboxedEnvironment
 
 from integracoes_customizadas import institutional_email
-from integracoes_customizadas.whatsapp import conector, roteador
+from integracoes_customizadas.whatsapp import conector, roteador, template_sandbox
 
 MODELO = "Modelo WhatsApp"
 _MARCADORES = re.compile(r"([*_~])(?=\S)")
@@ -26,8 +25,9 @@ def _proteger(valor) -> str:
 	return _MARCADORES.sub("\\1\u200b", texto)
 
 
-# Sandbox próprio: `None` vira vazio (o Jinja do Frappe imprimiria "None") e nada é escapado como HTML.
-_ENV = SandboxedEnvironment(finalize=lambda v: "" if v is None else v, autoescape=False)
+# The app's message sandbox (template_sandbox): `None` prints as empty and nothing is HTML-escaped. The editor
+# validation (Modelo WhatsApp) compiles with this same environment, so what saves is what sends.
+_ENV = template_sandbox.MESSAGE_ENV
 
 
 def contexto_extra(doc) -> dict:
@@ -60,7 +60,7 @@ def contexto(doc, extra=None) -> dict:
 
 
 def _renderizar_texto(template, ctx) -> str:
-	texto = _ENV.from_string(template or "").render(**ctx).replace("\r\n", "\n")
+	texto = template_sandbox.render_message(template, ctx).replace("\r\n", "\n")
 	texto = re.sub(r"[ \t]+\n", "\n", texto)
 	return re.sub(r"\n{3,}", "\n\n", texto).strip()
 
@@ -116,7 +116,7 @@ def renderizar(modelo, doc, extra=None, destino=None) -> dict:
 	texto = _renderizar_texto(template, ctx)
 	assunto = _renderizar_texto(modelo.assunto_email, ctx) if modelo.assunto_email else modelo.titulo
 	if modelo.mensagem_email:
-		html = _ENV.from_string(modelo.mensagem_email).render(**ctx)
+		html = template_sandbox.render_message(modelo.mensagem_email, ctx)
 	else:
 		html = _para_html(texto)
 	html = institutional_email.corpo(assunto, html)

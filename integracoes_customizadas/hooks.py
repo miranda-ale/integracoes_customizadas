@@ -179,7 +179,9 @@ after_migrate = [
 	"integracoes_customizadas.policies.doctype_access.avisar_violacoes",
 ]
 
-override_doctype_class = {
+# Kept until Frappe v16 (owner decision 2026-12-01): `extend_doctype_class` does not exist in v15 and the WhatsApp
+# channel needs Notification.validate/send_an_email/send_notification_by_channel overridden.
+override_doctype_class = {  # nosemgrep: override-doctype-class
 	"Notification": "integracoes_customizadas.whatsapp.notification.WhatsAppNotification",
 }
 
