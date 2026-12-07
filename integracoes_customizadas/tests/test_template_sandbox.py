@@ -17,6 +17,9 @@ from integracoes_customizadas.whatsapp.template_sandbox import (
 # The Modelo WhatsApp environment before the sandbox module (reference for "renders the same").
 _PREVIOUS_ENV = SandboxedEnvironment(finalize=lambda v: "" if v is None else v, autoescape=False)
 
+# Committee meeting DocType of pulse_gestor: the Phase 2 wave 3 name first, then the old one.
+MEETING_DOCTYPES = ("Gestor Committee Meeting", "Reuniao de Comissao")
+
 ESCAPE_ATTEMPTS = (
 	"{{ doc.save() }}",
 	"{{ doc.db_set('description', 'x') }}",
@@ -131,10 +134,16 @@ class TestLegitimateTemplates(FrappeTestCase):
 				{},
 			),
 		}
-		if frappe.db.exists("DocType", "Reuniao de Comissao"):
+		# pulse_gestor Phase 2 wave 3 renames "Reuniao de Comissao" to "Gestor Committee Meeting": use whichever
+		# name the site has.
+		meeting_doctype = next(
+			(name for name in MEETING_DOCTYPES if frappe.db.exists("DocType", name)),
+			None,
+		)
+		if meeting_doctype:
 			meeting = frappe.get_doc(
 				{
-					"doctype": "Reuniao de Comissao",
+					"doctype": meeting_doctype,
 					"name": "REU-SANDBOX",
 					"data_reuniao": "2026-12-03 14:30:00",
 					"local_reuniao": "Sala <b>2</b>",
