@@ -18,6 +18,20 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 ## Unreleased
 
+- Phase 2 wave 1 of the DocTypes (Provas module, see `docs/adr-007-exam-doctypes-phase-2.md`): the ten DocTypes are
+  renamed to English with the `Integ` prefix by patch `s05_rename_exam_doctypes` (`[pre_model_sync]`, idempotent):
+  `Edital` -> `Integ Notice`, `Edital Candidato Item` -> `Integ Notice Candidate Item`, `Edital Etapa Item` ->
+  `Integ Notice Stage Item`, `Prova` -> `Integ Exam`, `Prova Questao Item` -> `Integ Exam Question Item`, `Questao` ->
+  `Integ Question`, `Alternativa Questao` -> `Integ Question Option Item`, `Questao Designation Item` ->
+  `Integ Question Position Item`, `Disciplina` -> `Integ Discipline`, `Disciplina Designation Item` ->
+  `Integ Discipline Position Item`. Folders, controllers, Link/Table options, the static SQL of the three provas
+  reports, form scripts, the `edital` Custom Fields of Job Applicant and Interview, the Exams Workspace links and the
+  tests use the new names; the pt-BR names are in `translations/pt-BR.csv`. The old whitelisted dotted paths
+  (`provas.doctype.edital.edital.*`, `provas.doctype.prova.prova.*`) stay as deprecated aliases. Fieldnames, naming
+  series and the Module Def `Provas` are unchanged.
+- Fix: the `identificador` of `Integ Exam` (unique) is `no_copy`, so Amend and Duplicate generate a new one instead of
+  failing with a duplicate entry (found while checking the amend of the submittable exam for the rename).
+
 - CI: every `linter.yml` job runs Python 3.12 (was 3.11). Semgrep runs the full scan (`semgrep scan --error`, no event condition on the job) instead of the diff mode of `semgrep ci`; full scan at 0 findings (ADR-003 decision 17).
 - Security: the guest webhook `webhook_evolution` authenticates every request before anything else: the `X-Webhook-Secret` header ([VERIFICAR] with the Evolution API) is compared with `Configuracoes WhatsApp.webhook_segredo` through `hmac.compare_digest`; no configured secret, no header or a wrong key answers HTTP 401 with no body and no processing. Authenticated requests keep the previous answers (HTTP 501). Semgrep full scan: 1 -> 0 findings (`nosemgrep: guest-whitelisted-method` with the justification).
 - Fix (no behavior change): type hints on the arguments of 15 whitelisted functions (Bionexo link queries, DataJud, purchase steps, provas, WhatsApp API), matching what each one accepts today; user-facing messages and labels of the Bionexo export, the Purchase Receipt NF checks, the provas Custom Fields setup, three Juridico reports and the WhatsApp template validation go through `_()` with the same pt-BR text. Semgrep full scan: 65 -> 13 findings (the rest need owner decisions).
