@@ -129,8 +129,9 @@ There are also cross-cutting features: [uppercase normalization of records](#rec
 **Bionexo**
 
 - **Export:** *Export Bionexo XML* button on the submitted `Request for Quotation`, in the Bionexo XML layout.
-- **PDF import** (`Importacao Bionexo`, *Bionexo* card in the Purchasing workspace or *Import Bionexo PDF* button on the
-  submitted quotation): reads the "general PDC report" and identifies the Request for Quotation (by the name stored in
+- **PDF import** (`Integ Bionexo Import`, pt-BR "Importação Bionexo"; renamed from `Importacao Bionexo` in Phase 2
+  wave 2, patch `s06_rename_bionexo_import_doctypes`, [ADR-008](docs/adr-008-bionexo-import-doctypes-phase-2.md); *Bionexo*
+  card in the Purchasing workspace or *Import Bionexo PDF* button on the submitted quotation): reads the "general PDC report" and identifies the Request for Quotation (by the name stored in
   Remarks by the exported XML or by the Bionexo ID), the items (`item_code` or `custom_código_bionexo`) and the suppliers
   (full CNPJ; without a valid CNPJ in the record, by name).
   - The identified RFQ must have items of the report and cannot belong to another Bionexo quotation (a copied quotation keeps the
@@ -245,7 +246,7 @@ integracoes_customizadas/
 ├── policies/        # doctype_access.py
 ├── seed/            # template_variants.py (seed wordings)
 ├── institutional_email.py
-├── integracoes_customizadas/   # WhatsApp and Importacao Bionexo DocTypes, reports Integ RFQ Price Map, Integ Orders to Receive, Integ Received Not Invoiced
+├── integracoes_customizadas/   # WhatsApp and Integ Bionexo Import DocTypes, reports Integ RFQ Price Map, Integ Orders to Receive, Integ Received Not Invoiced
 ├── patches/ · fixtures/ · public/ (css and js) · docs/
 └── tests/           # 14 files (WhatsApp, Bionexo, Purchasing, Legal, uppercase, access policy)
 ```

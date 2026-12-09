@@ -33,7 +33,7 @@ NAO_CADASTRADO = "Não cadastrado"
 ENCONTRADO_PELO_NOME = "Encontrado pelo nome"
 
 
-class ImportacaoBionexo(Document):
+class IntegBionexoImport(Document):
 	def validate(self):
 		if self.arquivo_pdf and (self.is_new() or self.has_value_changed("arquivo_pdf") or not self.itens):
 			self.analisar_pdf()
@@ -333,7 +333,7 @@ class ImportacaoBionexo(Document):
 		if not self.id_cotacao_bionexo:
 			return
 		outra = frappe.db.get_value(
-			"Importacao Bionexo",
+			"Integ Bionexo Import",
 			{"id_cotacao_bionexo": self.id_cotacao_bionexo, "docstatus": 1, "name": ["!=", self.name]},
 			"name",
 		)

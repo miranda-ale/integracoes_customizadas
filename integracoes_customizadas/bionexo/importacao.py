@@ -1,4 +1,4 @@
-"""Apoio à Importacao Bionexo: vínculos RFQ/Solicitação, fornecedor por CNPJ e cadastro rápido de fornecedor."""
+"""Support for the Integ Bionexo Import: RFQ/Material Request links, supplier by CNPJ and quick supplier creation."""
 
 import json
 import re
@@ -86,7 +86,7 @@ def rfq_unavailable_reason(
 	if rfq_quotation_id and quotation_id and str(rfq_quotation_id) != str(quotation_id):
 		return _("vinculado à cotação {0} do Bionexo").format(rfq_quotation_id)
 	for other in frappe.get_all(
-		"Importacao Bionexo",
+		"Integ Bionexo Import",
 		filters={
 			"request_for_quotation": request_for_quotation,
 			"docstatus": ["<", 2],
@@ -178,7 +178,7 @@ def criar_fornecedores(importacao: str, cnpjs: str | list | None = None) -> dict
 	CNPJ do relatório. Devolve {"criados": [...], "erros": [...]}.
 	"""
 	frappe.has_permission("Supplier", "create", throw=True)
-	doc = frappe.get_doc("Importacao Bionexo", importacao)
+	doc = frappe.get_doc("Integ Bionexo Import", importacao)
 	doc.check_permission("write")
 	if doc.docstatus != 0:
 		frappe.throw(_("A importação já foi concluída."))
@@ -195,7 +195,7 @@ def criar_fornecedores(importacao: str, cnpjs: str | list | None = None) -> dict
 			criados.append(linha.supplier)
 		except Exception as erro:
 			frappe.log_error(
-				title="Importacao Bionexo: cadastro de fornecedor", message=frappe.get_traceback()
+				title="Integ Bionexo Import: cadastro de fornecedor", message=frappe.get_traceback()
 			)
 			erros.append(f"{linha.nome_bionexo} ({linha.cnpj}): {erro}")
 
@@ -268,26 +268,26 @@ def itens_da_importacao(
 	][int(start) : int(start) + int(page_len)]
 
 
-# Documents that the Importacao Bionexo references: the import is the record of reading the PDF and must not block
+# Documents that the Integ Bionexo Import references: the import is the record of reading the PDF and must not block
 # cancelling or deleting them (before, the PO could not be cancelled because of the submitted import and the import
 # could not be cancelled because of the submitted PO).
 IMPORT_LINKS = {
-	"Purchase Order": ("Importacao Bionexo Cotacao", "purchase_order"),
-	"Supplier Quotation": ("Importacao Bionexo Cotacao", "supplier_quotation"),
-	"Request for Quotation": ("Importacao Bionexo", "request_for_quotation"),
-	"Material Request": ("Importacao Bionexo", "material_request"),
+	"Purchase Order": ("Integ Bionexo Import Quotation Item", "purchase_order"),
+	"Supplier Quotation": ("Integ Bionexo Import Quotation Item", "supplier_quotation"),
+	"Request for Quotation": ("Integ Bionexo Import", "request_for_quotation"),
+	"Material Request": ("Integ Bionexo Import", "material_request"),
 }
 
 
 def release_cancellation(doc, method=None):
-	"""doc_events on_cancel: ignore the Importacao Bionexo in the link check of the cancellation.
+	"""doc_events on_cancel: ignore the Integ Bionexo Import in the link check of the cancellation.
 
 	Runs after the on_cancel of the controller (which may set ignore_linked_doctypes, as the Purchase Order does) and
 	before the Frappe check (check_no_back_links_exist).
 	"""
 	ignored = tuple(doc.get("ignore_linked_doctypes") or ())
-	if "Importacao Bionexo" not in ignored:
-		doc.ignore_linked_doctypes = (*ignored, "Importacao Bionexo")
+	if "Integ Bionexo Import" not in ignored:
+		doc.ignore_linked_doctypes = (*ignored, "Integ Bionexo Import")
 
 
 def unlink_on_delete(doc, method=None):
@@ -299,7 +299,7 @@ def unlink_on_delete(doc, method=None):
 	table, field = IMPORT_LINKS.get(doc.doctype, (None, None))
 	if not table:
 		return
-	parent_field = "parent" if table != "Importacao Bionexo" else "name"
+	parent_field = "parent" if table != "Integ Bionexo Import" else "name"
 	imports = sorted(set(frappe.get_all(table, filters={field: doc.name}, pluck=parent_field)))
 	if not imports:
 		return
@@ -309,7 +309,7 @@ def unlink_on_delete(doc, method=None):
 			{
 				"doctype": "Comment",
 				"comment_type": "Info",
-				"reference_doctype": "Importacao Bionexo",
+				"reference_doctype": "Integ Bionexo Import",
 				"reference_name": import_name,
 				"content": _("{0} {1} foi excluído(a); a referência foi removida desta importação.").format(
 					_(doc.doctype), doc.name

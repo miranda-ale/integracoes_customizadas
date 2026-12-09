@@ -4,5 +4,5 @@
 from frappe.model.document import Document
 
 
-class ImportacaoBionexoFornecedor(Document):
+class IntegBionexoImportLineItem(Document):
 	pass

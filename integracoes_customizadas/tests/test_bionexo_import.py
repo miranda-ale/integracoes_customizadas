@@ -11,9 +11,9 @@ from integracoes_customizadas.bionexo.importacao import (
 	vinculos_da_rfq,
 )
 
-MODULO = "integracoes_customizadas.integracoes_customizadas.doctype.importacao_bionexo.importacao_bionexo"
+MODULO = "integracoes_customizadas.integracoes_customizadas.doctype.integ_bionexo_import.integ_bionexo_import"
 PARSER = f"{MODULO}.parse_relatorio"
-CLASSE = f"{MODULO}.ImportacaoBionexo"
+CLASSE = f"{MODULO}.IntegBionexoImport"
 
 
 def cnpj(base12: str) -> str:
@@ -212,7 +212,7 @@ class TestParserBionexo(FrappeTestCase):
 			parse_texto("Nota fiscal qualquer")
 
 
-class TestImportacaoBionexo(FrappeTestCase):
+class TestIntegBionexoImport(FrappeTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -286,7 +286,7 @@ class TestImportacaoBionexo(FrappeTestCase):
 		dados = parse_texto(relatorio(observacao or self.rfq, codigos))
 		with patch(PARSER, return_value=dados), patch(f"{CLASSE}.conteudo_pdf", return_value=b""):
 			return frappe.get_doc(
-				{"doctype": "Importacao Bionexo", "arquivo_pdf": "bionexo-teste.pdf", **campos}
+				{"doctype": "Integ Bionexo Import", "arquivo_pdf": "bionexo-teste.pdf", **campos}
 			).insert()
 
 	def new_material_request(self):
@@ -317,7 +317,7 @@ class TestImportacaoBionexo(FrappeTestCase):
 		# with another Bionexo ID.
 		anterior = self.new_import()
 		self.assertEqual(anterior.request_for_quotation, self.rfq)
-		frappe.db.set_value("Importacao Bionexo", anterior.name, "id_cotacao_bionexo", "123456")
+		frappe.db.set_value("Integ Bionexo Import", anterior.name, "id_cotacao_bionexo", "123456")
 		doc = self.new_import()
 		self.assertFalse(doc.request_for_quotation)
 		self.assertFalse(doc.material_request)
@@ -346,7 +346,7 @@ class TestImportacaoBionexo(FrappeTestCase):
 		self.assertEqual(doc.material_request, self.mr)
 
 	def test_purchase_order_cancels_and_deletes_with_a_submitted_import(self):
-		self.assertIn("Importacao Bionexo", frappe.get_hooks("auto_cancel_exempted_doctypes"))
+		self.assertIn("Integ Bionexo Import", frappe.get_hooks("auto_cancel_exempted_doctypes"))
 		doc = self.new_import(codigos=("_TST-BNX-A", "_TST-BNX-B", "_TST-BNX-C"))
 		doc.gerar_demais_fornecedores = 0
 		doc.save()
@@ -357,9 +357,9 @@ class TestImportacaoBionexo(FrappeTestCase):
 		beta.submit()
 		frappe.db.savepoint("cancelar_importacao")
 		with self.assertRaises(frappe.ValidationError):
-			frappe.get_doc("Importacao Bionexo", doc.name).cancel()
+			frappe.get_doc("Integ Bionexo Import", doc.name).cancel()
 		frappe.db.rollback(save_point="cancelar_importacao")
-		# Before: LinkExistsError ("is linked with Importacao Bionexo"), with no way out. Only the import is
+		# Before: LinkExistsError ("is linked with Integ Bionexo Import"), with no way out. Only the import is
 		# ignored: the list of links that block stays the same without it.
 		from frappe.model.delete_doc import get_linked_docs
 
@@ -367,10 +367,10 @@ class TestImportacaoBionexo(FrappeTestCase):
 
 		beta.reload()
 		sem_hook = {d["reference_doctype"] for d in get_linked_docs(beta, method="Cancel")}
-		self.assertIn("Importacao Bionexo", sem_hook)
+		self.assertIn("Integ Bionexo Import", sem_hook)
 		release_cancellation(beta)
 		com_hook = {d["reference_doctype"] for d in get_linked_docs(beta, method="Cancel")}
-		self.assertEqual(com_hook, sem_hook - {"Importacao Bionexo"})
+		self.assertEqual(com_hook, sem_hook - {"Integ Bionexo Import"})
 		beta.reload()
 		beta.cancel()
 		self.assertEqual(beta.docstatus, 2)
@@ -380,7 +380,7 @@ class TestImportacaoBionexo(FrappeTestCase):
 			frappe.db.exists(
 				"Comment",
 				{
-					"reference_doctype": "Importacao Bionexo",
+					"reference_doctype": "Integ Bionexo Import",
 					"reference_name": doc.name,
 					"content": ["like", f"%{ordens['_TST ALFA DISTRIBUIDORA']}%"],
 				},
@@ -388,11 +388,11 @@ class TestImportacaoBionexo(FrappeTestCase):
 		)
 		self.assertFalse(
 			frappe.db.exists(
-				"Importacao Bionexo Cotacao", {"purchase_order": ordens["_TST ALFA DISTRIBUIDORA"]}
+				"Integ Bionexo Import Quotation Item", {"purchase_order": ordens["_TST ALFA DISTRIBUIDORA"]}
 			)
 		)
 
-		doc = frappe.get_doc("Importacao Bionexo", doc.name)
+		doc = frappe.get_doc("Integ Bionexo Import", doc.name)
 		doc.cancel()
 		self.assertEqual(doc.status, "Cancelado")
 		orcamentos = {c.supplier_quotation for c in doc.cotacoes if c.supplier_quotation}
@@ -531,7 +531,7 @@ class TestImportLinks(FrappeTestCase):
 		release_cancellation(doc)
 		release_cancellation(doc)  # idempotent
 		self.assertEqual(
-			doc.ignore_linked_doctypes, ("GL Entry", "Payment Ledger Entry", "Importacao Bionexo")
+			doc.ignore_linked_doctypes, ("GL Entry", "Payment Ledger Entry", "Integ Bionexo Import")
 		)
 
 	def test_deleting_a_doctype_without_a_link_writes_nothing(self):

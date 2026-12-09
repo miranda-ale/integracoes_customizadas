@@ -21,10 +21,10 @@
   {"fieldname": "entrega", "fieldtype": "Data", "label": "Prazo de entrega", "read_only": 1}
  ],
  "istable": 1,
- "modified": "2026-10-26 00:00:00.000000",
+ "modified": "2026-12-09 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Integracoes Customizadas",
- "name": "Importacao Bionexo Fornecedor",
+ "name": "Integ Bionexo Import Supplier Item",
  "owner": "Administrator",
  "permissions": [],
  "sort_field": "modified",

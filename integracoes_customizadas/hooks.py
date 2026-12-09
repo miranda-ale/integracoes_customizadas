@@ -238,7 +238,7 @@ doc_events = {
 	"Purchase Invoice": {
 		"before_validate": "integracoes_customizadas.procurement.receipt.herdar_nota_fiscal",
 	},
-	# A submitted Importacao Bionexo does not block cancelling or deleting the documents it references
+	# A submitted Integ Bionexo Import does not block cancelling or deleting the documents it references
 	**{
 		doctype: {
 			"on_cancel": "integracoes_customizadas.bionexo.importacao.release_cancellation",
@@ -329,8 +329,8 @@ override_whitelisted_methods = {
 # exempt linked doctypes from being automatically cancelled
 #
 # auto_cancel_exempted_doctypes = ["Auto Repeat"]
-# Cancelling the Purchase Order does not offer to cancel the Importacao Bionexo with it (which requires the PO to be cancelled first)
-auto_cancel_exempted_doctypes = ["Importacao Bionexo"]
+# Cancelling the Purchase Order does not offer to cancel the Integ Bionexo Import with it (which requires the PO to be cancelled first)
+auto_cancel_exempted_doctypes = ["Integ Bionexo Import"]
 
 # Ignore links to specified DocTypes when deleting documents
 # -----------------------------------------------------------
