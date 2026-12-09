@@ -1,12 +1,14 @@
 # Copyright (c) 2026, StillPulse Tecnologia LTDA and contributors
 # For license information, please see license.txt
+from contextlib import ExitStack
 from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import CallbackManager
 
 from integracoes_customizadas.procurement import process_view as pv
-from integracoes_customizadas.procurement import receipt
+from integracoes_customizadas.procurement import receipt, steps_cache
 
 
 def doc(doctype, name, docstatus=1, **extra):
@@ -159,6 +161,144 @@ class TestComprasProcess(FrappeTestCase):
 			names,
 			{"Purchase Receipt": {"PR-1"}, "Purchase Order": {"PO-1"}, "Material Request": {"MR-1"}},
 		)
+
+
+def purchase_order_rows():
+	return {
+		"Purchase Order": [
+			{
+				"doctype": "Purchase Order",
+				"name": name,
+				"docstatus": 1,
+				"status": "To Receive and Bill",
+				"supplier_name": "Fornecedor",
+				"transaction_date": "2026-01-01",
+				"schedule_date": "2026-12-31",
+				"per_received": 0,
+				"per_billed": 0,
+			}
+			for name in ("PO-ABERTA", "PO-SECRETA")
+		]
+	}
+
+
+def fake_chain():
+	"""Replace the chain discovery and the database rows with two purchase orders; yields the `collect_chain` mock."""
+	stack = ExitStack()
+	collect = stack.enter_context(
+		patch.object(
+			pv,
+			"collect_chain",
+			side_effect=lambda doctype, name: {"Purchase Order": {"PO-ABERTA", "PO-SECRETA"}},
+		)
+	)
+	stack.enter_context(patch.object(pv, "fetch_rows", lambda names: purchase_order_rows()))
+	return stack, collect
+
+
+def only_admin_reads_secret(doctype, ptype=None, doc=None, user=None, throw=False):
+	allowed = doc != "PO-SECRETA" or frappe.session.user == "Administrator"
+	if not allowed and throw:
+		raise frappe.PermissionError
+	return allowed
+
+
+class TestStepsCache(FrappeTestCase):
+	"""Server-side cache of the step bar: only user-independent data; permission runs on every call."""
+
+	def setUp(self):
+		steps_cache.bump_generation()
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def order_stage(self, result):
+		return by_key(result["stages"])["order"]
+
+	def test_second_call_comes_from_the_cache(self):
+		stack, collect = fake_chain()
+		with stack:
+			first = pv.get_purchase_steps("Purchase Order", "PO-ABERTA")
+			second = pv.get_purchase_steps("Purchase Order", "PO-ABERTA")
+		self.assertEqual(collect.call_count, 1)
+		self.assertEqual(first, second)
+		self.assertEqual(self.order_stage(first)["count"], 2)
+
+	def test_each_document_has_its_own_entry(self):
+		stack, collect = fake_chain()
+		with stack:
+			pv.get_purchase_steps("Purchase Order", "PO-ABERTA")
+			pv.get_purchase_steps("Purchase Order", "PO-SECRETA")
+			pv.get_purchase_steps("Purchase Order", "PO-ABERTA")
+		self.assertEqual(collect.call_count, 2)
+
+	def test_write_of_the_chain_invalidates_the_cache(self):
+		stack, collect = fake_chain()
+		with stack:
+			pv.get_purchase_steps("Purchase Order", "PO-ABERTA")
+			manager = CallbackManager()
+			with patch.object(frappe.db, "after_commit", manager):
+				steps_cache.invalidate()
+				steps_cache.invalidate()
+				self.assertEqual(
+					len(manager._functions), 1
+				)  # once per transaction, whatever the number of saves
+				pv.get_purchase_steps("Purchase Order", "PO-ABERTA")
+				self.assertEqual(collect.call_count, 1)  # nothing is invalidated before the commit
+				manager.run()
+			pv.get_purchase_steps("Purchase Order", "PO-ABERTA")
+		self.assertEqual(collect.call_count, 2)
+
+	def test_chain_doctypes_register_the_hook(self):
+		events = frappe.get_hooks("doc_events")
+		handler = "integracoes_customizadas.procurement.steps_cache.invalidate"
+		for doctype in pv.STEP_DOCTYPES:
+			for event in ("on_change", "on_trash"):
+				self.assertIn(handler, events[doctype][event], f"{doctype}.{event}")
+		# Appended, not replaced: the previous handlers remain.
+		self.assertIn(
+			"integracoes_customizadas.bionexo.importacao.unlink_on_delete",
+			events["Purchase Order"]["on_trash"],
+		)
+		self.assertIn(
+			"integracoes_customizadas.procurement.receipt.validar_nota_fiscal",
+			events["Purchase Receipt"]["validate"],
+		)
+
+	def test_permission_is_checked_before_reading_the_cache(self):
+		stack, _collect = fake_chain()
+		with stack, patch.object(frappe, "has_permission", only_admin_reads_secret):
+			pv.get_purchase_steps("Purchase Order", "PO-SECRETA")  # warms the cache as Administrator
+			frappe.set_user("Guest")
+			with patch.object(steps_cache, "cached", wraps=steps_cache.cached) as cached:
+				with self.assertRaises(frappe.PermissionError):
+					pv.get_purchase_steps("Purchase Order", "PO-SECRETA")
+		cached.assert_not_called()
+
+	def test_users_do_not_leak_restricted_documents(self):
+		stack, collect = fake_chain()
+		with stack, patch.object(frappe, "has_permission", only_admin_reads_secret):
+			admin = self.order_stage(pv.get_purchase_steps("Purchase Order", "PO-ABERTA"))
+			frappe.set_user("Guest")
+			guest = self.order_stage(pv.get_purchase_steps("Purchase Order", "PO-ABERTA"))
+			frappe.set_user("Administrator")
+			admin_again = self.order_stage(pv.get_purchase_steps("Purchase Order", "PO-ABERTA"))
+		self.assertEqual(collect.call_count, 1)  # one shared snapshot...
+		self.assertEqual(
+			(admin["restricted"], [d["name"] for d in admin["docs"]]), (0, ["PO-ABERTA", "PO-SECRETA"])
+		)
+		# ...filtered per user afterwards.
+		self.assertEqual((guest["count"], guest["restricted"]), (2, 1))
+		self.assertEqual([d["name"] for d in guest["docs"]], ["PO-ABERTA"])
+		self.assertEqual(admin_again, admin)
+
+	def test_stored_snapshot_has_no_permission_data(self):
+		stack, _collect = fake_chain()
+		with stack:
+			snapshot = pv.chain_snapshot("Purchase Order", "PO-ABERTA")
+		for rows in snapshot["rows"].values():
+			for row in rows:
+				self.assertNotIn("restricted", row)
 
 
 class TestNotaFiscal(FrappeTestCase):

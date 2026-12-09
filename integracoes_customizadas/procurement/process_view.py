@@ -2,15 +2,18 @@
 # For license information, please see license.txt
 """Etapas do ciclo de compras de materiais (Solicitação -> Cotação -> Pedido -> Recebimento -> Fatura).
 
-Read model recomputed on every request (nothing is persisted), same payload as `clm.clm.services.process_view
-.get_process_steps` so the front end can mirror the CLM "Etapas do processo" bar. The chain is discovered through the
-link fields of the child tables (`material_request`, `purchase_order`, ...), ignoring permissions; each document is
-then checked against the viewer, and the ones that cannot be read are only counted (`restricted`). That is what lets
-a unit that receives goods (no access to Purchase Invoice) still see where the process stands.
+Read model (nothing is persisted; the chain and the raw rows are cached for a short time, see `steps_cache`), same
+payload as `clm.clm.services.process_view.get_process_steps` so the front end can mirror the CLM "Etapas do processo"
+bar. The chain is discovered through the link fields of the child tables (`material_request`, `purchase_order`, ...),
+ignoring permissions; each document is then checked against the viewer, and the ones that cannot be read are only
+counted (`restricted`). That is what lets a unit that receives goods (no access to Purchase Invoice) still see where
+the process stands.
 """
 
 import frappe
 from frappe.utils import cint, date_diff, flt, formatdate, getdate, nowdate
+
+from integracoes_customizadas.procurement import steps_cache
 
 # (key, label, doctypes)
 STAGES = (
@@ -74,16 +77,29 @@ MAX_DOCS = 150
 
 @frappe.whitelist()
 def get_purchase_steps(doctype: str, name: str):
-	"""Stage bar of a document of the purchasing chain: {current, stages: [...]} (see `build_stages`)."""
+	"""Stage bar of a document of the purchasing chain: {current, stages: [...]} (see `build_stages`).
+
+	Read permission on the requested document is checked first, on every call. Only the chain and the raw rows
+	(independent of the viewer) come from the cache; which documents are `restricted` for the current user is decided
+	afterwards, on every call.
+	"""
 	if doctype not in STEP_DOCTYPES:
 		frappe.throw(f"DocType fora do ciclo de compras: {doctype}", frappe.ValidationError)
 	frappe.has_permission(doctype, "read", doc=name, throw=True)
-	names = collect_chain(doctype, name)
-	docs = load_docs(names)
+	snapshot = steps_cache.cached(("steps", doctype, name), lambda: chain_snapshot(doctype, name))
 	return {
 		"current": stage_of(doctype),
+		"truncated": snapshot["truncated"],
+		"stages": build_stages(mark_restricted(snapshot["rows"])),
+	}
+
+
+def chain_snapshot(doctype, name):
+	"""Chain and raw rows of a document, with no permission filtering (this is what gets cached)."""
+	names = collect_chain(doctype, name)
+	return {
 		"truncated": cint(sum(len(v) for v in names.values()) >= MAX_DOCS),
-		"stages": build_stages(docs),
+		"rows": fetch_rows(names),
 	}
 
 
@@ -129,8 +145,8 @@ def collect_chain(doctype, name):
 	return names
 
 
-def load_docs(names):
-	"""{doctype: [row]} with `restricted` set on the rows the current user cannot read."""
+def fetch_rows(names):
+	"""{doctype: [row]} straight from the database. Independent of the user, so safe to cache."""
 	docs = {}
 	for dt, doc_names in names.items():
 		meta = frappe.get_meta(dt)
@@ -138,9 +154,24 @@ def load_docs(names):
 		rows = frappe.get_all(dt, filters={"name": ["in", list(doc_names)]}, fields=fields)
 		for row in rows:
 			row["doctype"] = dt
-			row["restricted"] = 0 if frappe.has_permission(dt, "read", doc=row["name"]) else 1
 		docs[dt] = rows
 	return docs
+
+
+def mark_restricted(docs):
+	"""Copy of {doctype: [row]} with `restricted` set on the rows the current user cannot read."""
+	return {
+		dt: [
+			{**row, "restricted": 0 if frappe.has_permission(dt, "read", doc=row["name"]) else 1}
+			for row in rows
+		]
+		for dt, rows in docs.items()
+	}
+
+
+def load_docs(names):
+	"""{doctype: [row]} with `restricted` set on the rows the current user cannot read."""
+	return mark_restricted(fetch_rows(names))
 
 
 def is_cancelled(row):

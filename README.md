@@ -153,7 +153,9 @@ There are also cross-cutting features: [uppercase normalization of records](#rec
   editable after submit); the Purchase Invoice inherits `bill_no` and `bill_date`.
 - Reports **Integ Orders to Receive** (*Receive* button) and **Integ Received Not Invoiced** (*Create Invoice* button).
 - **Process stages** bar (Request → Quotation → Order → Receipt → Invoice) on the chain forms; documents without read
-  permission are only counted.
+  permission are only counted. The chain and the raw rows are cached on the server for up to 120 s
+  (`procurement/steps_cache.py`), invalidated by any write of a DocType of the chain; read permission is checked on
+  every call and the per-user filter is applied after the cache.
 - **Lean Purchasing and Stock workspaces**, defined in `procurement/workspaces.py` and reapplied on every migrate.
 - Tax sections collapsed by default and chain labels translated to pt-BR.
 - See [docs/purchasing-flow.md](docs/purchasing-flow.md).
@@ -236,7 +238,7 @@ integracoes_customizadas/
 ├── juridico/        # datajud, party, agenda_alerts, indicators, report_helpers, dashboard, setup, DocTypes, reports, workspace
 ├── provas/          # DocTypes, reports, print formats
 ├── bionexo/         # export_xml · import_pdf (PDF reading) · importacao · setup
-├── procurement/         # receipt (NF) · process_view (stages) · workspaces · setup
+├── procurement/     # receipt (NF) · process_view and steps_cache (stages) · workspaces · setup
 ├── normalization/   # uppercase.py
 ├── policies/        # doctype_access.py
 ├── seed/            # template_variants.py (seed wordings)

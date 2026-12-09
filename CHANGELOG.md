@@ -3,6 +3,19 @@
 Versions and dates follow the repository tags (`vMAJOR.MINOR.PATCH`). The attribution of the WhatsApp items to
 versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 (untagged) have no breakdown.
 
+## Unreleased — Production hotfixes brought from main
+
+- Cherry-picked from `main` (`5ddb222`, PR #32) and adapted to the Phase 2 names (`procurement/`, `procurement_steps.js`):
+  the purchasing "Etapas do processo" bar (`get_purchase_steps`) is cached on the server (`procurement/steps_cache.py`).
+  Only the chain and the raw rows are stored (no permission data), with a 120 s TTL and one key per document. Read
+  permission on the requested document is checked before the cache is read and the per-document filter
+  (`restricted`) runs on every call, so no user receives anything they would not receive without the cache.
+- Invalidation: the DocTypes of the chain get `on_change` and `on_trash` handlers (appended to the existing ones) that
+  replace the cache generation token with a single Redis `SET` after the commit.
+- The form shares the call in flight when it refreshes several times in a row (same document version);
+  `procurement_steps.js` asset version `0.1.3`.
+- The Bionexo import fixes of `main` (`e2d4acb`, `ab4b780`, `81776a0`) were already brought by PR #23 (v4.1.1 below).
+
 ## Unreleased
 
 - CI: every `linter.yml` job runs Python 3.12 (was 3.11). Semgrep runs the full scan (`semgrep scan --error`, no event condition on the job) instead of the diff mode of `semgrep ci`; full scan at 0 findings (ADR-003 decision 17).

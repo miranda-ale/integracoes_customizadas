@@ -266,16 +266,26 @@ procurement.steps.refresh = function (frm) {
 	if (frm.doctype === "Material Request" && frm.doc.material_request_type !== "Purchase") return;
 	if (frm.is_new()) return procurement.steps.render(frm, procurement.steps.local_model(frm));
 	const token = (frm.__cmp_steps_token = (frm.__cmp_steps_token || 0) + 1);
-	frappe
-		.xcall("integracoes_customizadas.procurement.process_view.get_purchase_steps", {
-			doctype: frm.doctype,
-			name: frm.doc.name,
-		})
-		.then((model) => {
-			// A later refresh (or another document in the same form) superseded this call.
-			if (token !== frm.__cmp_steps_token || !model) return;
-			procurement.steps.render(frm, model);
-		});
+	// A form refreshes several times in a row (load, save, reload, dashboard); share the call still in flight for
+	// the same document version instead of asking the server again.
+	const key = [frm.doctype, frm.doc.name, frm.doc.modified, frm.doc.docstatus].join("|");
+	let call = frm.__cmp_steps_call;
+	if (!call || call.key !== key) {
+		const promise = frappe.xcall(
+			"integracoes_customizadas.procurement.process_view.get_purchase_steps",
+			{ doctype: frm.doctype, name: frm.doc.name }
+		);
+		call = frm.__cmp_steps_call = { key, promise };
+		const clear = () => {
+			if (frm.__cmp_steps_call === call) frm.__cmp_steps_call = null;
+		};
+		promise.then(clear, clear);
+	}
+	call.promise.then((model) => {
+		// A later refresh (or another document in the same form) superseded this call.
+		if (token !== frm.__cmp_steps_token || !model) return;
+		procurement.steps.render(frm, model);
+	});
 };
 
 procurement.steps.STEPS.forEach(([, doctypes]) =>
