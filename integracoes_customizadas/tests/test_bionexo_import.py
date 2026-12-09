@@ -493,6 +493,37 @@ class TestIntegBionexoImport(FrappeTestCase):
 		self.assertEqual(itens["_TST ALFA DISTRIBUIDORA"], ["_TST-BNX-A"])
 		self.assertEqual(itens["_TST BETA HOSPITALAR"], ["_TST-BNX-B", "_TST-BNX-C"])
 
+	def test_cancelled_import_amends_under_the_new_name(self):
+		doc = self.new_import(codigos=("_TST-BNX-A", "_TST-BNX-B", "_TST-BNX-C"))
+		self.assertEqual(doc.doctype, "Integ Bionexo Import")
+		self.assertTrue(doc.name.startswith("IMP-BNX-"))
+		doc.gerar_demais_fornecedores = 0
+		doc.save()
+		doc.submit()
+		doc.cancel()
+		self.assertEqual((doc.docstatus, doc.status), (2, "Cancelado"))
+		self.assertTrue(any(c.supplier_quotation for c in doc.cotacoes))
+
+		# as the Desk "Amend" does: no_copy fields are not copied, so the links to the cancelled Supplier Quotations
+		# (and the Purchase Orders) of the cancelled import do not block the amendment with CancelledLinkError
+		amended = frappe.copy_doc(doc, ignore_no_copy=False)
+		self.assertFalse(any(c.supplier_quotation or c.purchase_order for c in amended.cotacoes))
+		amended.docstatus = 0
+		amended.amended_from = doc.name
+		dados = parse_texto(relatorio(self.rfq, ("_TST-BNX-A", "_TST-BNX-B", "_TST-BNX-C")))
+		with patch(PARSER, return_value=dados), patch(f"{CLASSE}.conteudo_pdf", return_value=b""):
+			amended.insert()
+		self.assertEqual(amended.name, f"{doc.name}-1")
+		self.assertEqual(
+			{r.parenttype for r in (*amended.cotacoes, *amended.itens, *amended.fornecedores)},
+			{"Integ Bionexo Import"},
+		)
+		amended.submit()
+		self.assertEqual(amended.status, "Concluído")
+		self.assertTrue(
+			all(c.supplier_quotation for c in amended.cotacoes if c.status_bionexo == "Confirmado")
+		)
+
 	def test_gera_pedido_de_cotacao_quando_a_solicitacao_nao_tem(self):
 		mr = frappe._dict(name=self.new_material_request())
 
