@@ -14,7 +14,13 @@ def execute(filters=None):
 
 def get_columns():
 	return [
-		{"fieldname": "edital", "label": _("Edital"), "fieldtype": "Link", "options": "Edital", "width": 150},
+		{
+			"fieldname": "edital",
+			"label": _("Edital"),
+			"fieldtype": "Link",
+			"options": "Integ Notice",
+			"width": 150,
+		},
 		{"fieldname": "titulo_edital", "label": _("Título do Edital"), "fieldtype": "Data", "width": 200},
 		{
 			"fieldname": "candidato",
@@ -54,8 +60,8 @@ def get_data(filters):
 			ec.email as email,
 			ec.status_candidato as status,
 			ec.etapa_atual as etapa_atual
-		FROM `tabEdital` e
-		INNER JOIN `tabEdital Candidato Item` ec ON ec.parent = e.name
+		FROM `tabInteg Notice` e
+		INNER JOIN `tabInteg Notice Candidate Item` ec ON ec.parent = e.name
 		WHERE 1=1
 			AND (%(edital)s IS NULL OR e.name = %(edital)s)
 			AND (%(status)s IS NULL OR ec.status_candidato = %(status)s)

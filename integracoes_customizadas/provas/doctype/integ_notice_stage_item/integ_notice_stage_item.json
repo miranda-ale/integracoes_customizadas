@@ -1,0 +1,87 @@
+{
+	"actions": [],
+	"creation": "2026-01-23 12:00:00.000000",
+	"doctype": "DocType",
+	"editable_grid": 1,
+	"engine": "InnoDB",
+	"field_order": [
+		"interview_round",
+		"column_break_info",
+		"ordem",
+		"status_etapa",
+		"section_data_horario",
+		"data_prevista",
+		"column_break_horario",
+		"hora_inicio",
+		"hora_fim"
+	],
+	"fields": [
+		{
+			"fieldname": "interview_round",
+			"fieldtype": "Link",
+			"in_list_view": 1,
+			"label": "Etapa (Interview Round)",
+			"options": "Interview Round",
+			"reqd": 1
+		},
+		{
+			"fieldname": "column_break_info",
+			"fieldtype": "Column Break"
+		},
+		{
+			"default": "0",
+			"fieldname": "ordem",
+			"fieldtype": "Int",
+			"hidden": 1,
+			"label": "Ordem"
+		},
+		{
+			"default": "Pendente",
+			"fieldname": "status_etapa",
+			"fieldtype": "Select",
+			"in_list_view": 1,
+			"label": "Status",
+			"options": "Pendente\nEm Andamento\nConcluída"
+		},
+		{
+			"fieldname": "section_data_horario",
+			"fieldtype": "Section Break",
+			"label": "Data e Horário"
+		},
+		{
+			"fieldname": "data_prevista",
+			"fieldtype": "Date",
+			"in_list_view": 1,
+			"label": "Data Prevista"
+		},
+		{
+			"fieldname": "column_break_horario",
+			"fieldtype": "Column Break"
+		},
+		{
+			"default": "08:00:00",
+			"fieldname": "hora_inicio",
+			"fieldtype": "Time",
+			"in_list_view": 1,
+			"label": "Hora Início"
+		},
+		{
+			"default": "12:00:00",
+			"fieldname": "hora_fim",
+			"fieldtype": "Time",
+			"label": "Hora Fim"
+		}
+	],
+	"istable": 1,
+	"links": [],
+	"modified": "2026-12-09 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Provas",
+	"name": "Integ Notice Stage Item",
+	"owner": "Administrator",
+	"permissions": [],
+	"sort_field": "idx",
+	"sort_order": "ASC",
+	"states": [],
+	"track_changes": 1
+}

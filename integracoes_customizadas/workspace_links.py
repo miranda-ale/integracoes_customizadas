@@ -89,7 +89,11 @@ def _end_of_card(links, label):
 
 # DocTypes of this app that the access policy found without a Workspace on a new site.
 WORKSPACES = (
-	("Integ Exams", "Provas", (("Provas", ("Prova", "Questao", "Disciplina", "Edital")),)),
+	(
+		"Integ Exams",
+		"Provas",
+		(("Provas", ("Integ Exam", "Integ Question", "Integ Discipline", "Integ Notice")),),
+	),
 	(
 		"Integ Integrations",
 		"Integracoes Customizadas",

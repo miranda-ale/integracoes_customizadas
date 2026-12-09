@@ -13,7 +13,13 @@ def execute(filters=None):
 
 def get_columns():
 	return [
-		{"fieldname": "edital", "label": _("Edital"), "fieldtype": "Link", "options": "Edital", "width": 150},
+		{
+			"fieldname": "edital",
+			"label": _("Edital"),
+			"fieldtype": "Link",
+			"options": "Integ Notice",
+			"width": 150,
+		},
 		{"fieldname": "titulo_edital", "label": _("Título do Edital"), "fieldtype": "Data", "width": 200},
 		{
 			"fieldname": "etapa",
@@ -54,9 +60,9 @@ def get_data(filters):
 			ec.job_applicant as candidato,
 			ec.applicant_name as nome_candidato,
 			ec.status_candidato as status
-		FROM `tabEdital` e
-		INNER JOIN `tabEdital Candidato Item` ec ON ec.parent = e.name
-		LEFT JOIN `tabEdital Etapa Item` ee ON ee.parent = e.name AND ee.interview_round = ec.etapa_atual
+		FROM `tabInteg Notice` e
+		INNER JOIN `tabInteg Notice Candidate Item` ec ON ec.parent = e.name
+		LEFT JOIN `tabInteg Notice Stage Item` ee ON ee.parent = e.name AND ee.interview_round = ec.etapa_atual
 		WHERE 1=1
 			AND (%(edital)s IS NULL OR e.name = %(edital)s)
 			AND (%(etapa)s IS NULL OR ec.etapa_atual = %(etapa)s)
@@ -73,7 +79,7 @@ def get_data(filters):
 @frappe.whitelist()
 def get_filter_options():
 	"""Retorna opções para os filtros do relatório."""
-	editais = frappe.get_all("Edital", fields=["name", "titulo"])
+	editais = frappe.get_all("Integ Notice", fields=["name", "titulo"])
 	etapas = frappe.get_all("Interview Round", fields=["name"])
 
 	return {

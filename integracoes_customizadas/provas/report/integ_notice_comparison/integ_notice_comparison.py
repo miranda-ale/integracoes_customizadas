@@ -14,7 +14,13 @@ def execute(filters=None):
 
 def get_columns():
 	return [
-		{"fieldname": "edital", "label": _("Edital"), "fieldtype": "Link", "options": "Edital", "width": 150},
+		{
+			"fieldname": "edital",
+			"label": _("Edital"),
+			"fieldtype": "Link",
+			"options": "Integ Notice",
+			"width": 150,
+		},
 		{"fieldname": "titulo", "label": _("Título"), "fieldtype": "Data", "width": 200},
 		{
 			"fieldname": "vaga",
@@ -57,8 +63,8 @@ def get_data(filters):
 			e.job_opening as vaga,
 			e.designation as cargo,
 			e.status,
-			(SELECT COUNT(*) FROM `tabEdital Etapa Item` WHERE parent = e.name) as total_etapas
-		FROM `tabEdital` e
+			(SELECT COUNT(*) FROM `tabInteg Notice Stage Item` WHERE parent = e.name) as total_etapas
+		FROM `tabInteg Notice` e
 		WHERE 1=1
 			AND (%(status)s IS NULL OR e.status = %(status)s)
 			AND (%(vaga)s IS NULL OR e.job_opening = %(vaga)s)
@@ -79,7 +85,7 @@ def get_data(filters):
 				SUM(CASE WHEN status_candidato = 'Aprovado' THEN 1 ELSE 0 END) as aprovados,
 				SUM(CASE WHEN status_candidato = 'Reprovado' THEN 1 ELSE 0 END) as reprovados,
 				SUM(CASE WHEN status_candidato = 'Eliminado' THEN 1 ELSE 0 END) as eliminados
-			FROM `tabEdital Candidato Item`
+			FROM `tabInteg Notice Candidate Item`
 			WHERE parent = %(edital)s
 		""",
 			{"edital": edital.edital},
