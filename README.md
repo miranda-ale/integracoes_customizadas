@@ -143,7 +143,9 @@ Há ainda recursos transversais: [normalização de cadastros em caixa alta](#no
   anexo; editável após submeter); a Fatura de Compra herda `bill_no` e `bill_date`.
 - Relatórios **Pedidos a Receber** (botão *Receber*) e **Recebidos a Faturar** (botão *Criar Fatura*).
 - Barra **Etapas do processo** (Solicitação → Cotação → Pedido → Recebimento → Fatura) nos formulários da
-  cadeia; documentos sem permissão de leitura são só contados.
+  cadeia; documentos sem permissão de leitura são só contados. A cadeia e as linhas brutas ficam em cache no
+  servidor por até 120 s (`compras/steps_cache.py`), invalidado por qualquer gravação de um DocType da cadeia; a
+  permissão de leitura é conferida a cada chamada e o filtro por usuário é aplicado depois do cache.
 - **Workspaces Compras e Estoque enxutos**, definidos em `compras/workspaces.py` e reaplicados a cada migrate.
 - Seções de impostos recolhidas por padrão e rótulos da cadeia traduzidos para pt-BR.
 - Ver [docs/fluxo-compras.md](docs/fluxo-compras.md).
@@ -220,7 +222,7 @@ integracoes_customizadas/
 ├── juridico/        # datajud, parte, agenda, indicadores, relatorios, dashboard, setup, DocTypes, relatórios, workspace
 ├── provas/          # DocTypes, relatórios, formatos de impressão
 ├── bionexo/         # export_xml · import_pdf (leitura do PDF) · importacao · setup
-├── compras/         # receipt (NF) · process_view (etapas) · workspaces · setup
+├── compras/         # receipt (NF) · process_view e steps_cache (etapas) · workspaces · setup
 ├── normalizacao/    # maiusculas.py
 ├── politicas/       # acesso_doctypes.py
 ├── seed/            # variantes_modelos.py (redações-semente)

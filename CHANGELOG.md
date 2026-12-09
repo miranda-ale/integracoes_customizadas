@@ -2,6 +2,16 @@
 
 Versões e datas seguem as tags do repositório (`vMAJOR.MINOR.PATCH`). A atribuição dos itens de WhatsApp às versões v1.14.0–v1.17.x segue as mensagens de commit; a tag v1.12.0 e a v1.13.0 (sem tag) não têm detalhamento.
 
+## Não lançado
+
+- Barra "Etapas do processo" de compras (`get_purchase_steps`) com cache no servidor (`compras/steps_cache.py`):
+  guarda só a cadeia e as linhas brutas (sem dado de permissão), TTL de 120 s e chave por documento. A permissão de
+  leitura do documento pedido é conferida antes de ler o cache e o filtro por documento (`restricted`) roda a cada
+  chamada, então nenhum usuário recebe o que não receberia sem cache.
+- Invalidação: os DocTypes da cadeia ganham `on_change` e `on_trash` (acrescentados aos handlers existentes) que trocam
+  o token de geração do cache com um único `SET` no Redis após o commit.
+- O formulário compartilha a chamada em andamento quando atualiza várias vezes seguidas (mesma versão do documento).
+
 ## v4.1.1 — Importação Bionexo: referências e cancelamento da OC · 2026-11-27
 
 - A identificação automática do Pedido de Cotação pelo PDF só aceita a RFQ citada (Título/Observações) ou marcada
