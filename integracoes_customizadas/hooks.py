@@ -90,7 +90,7 @@ required_apps = [
 # Etapas do processo de compras (barra nos formulários da cadeia Solicitação -> Fatura)
 app_include_css = "/assets/integracoes_customizadas/css/procurement_steps.css?v=0.1.2"
 app_include_js = [
-	"/assets/integracoes_customizadas/js/procurement_steps.js?v=0.1.2",
+	"/assets/integracoes_customizadas/js/procurement_steps.js?v=0.1.3",
 	"/assets/integracoes_customizadas/js/uppercase.js?v=0.1.0",
 ]
 # app_include_js = "/assets/integracoes_customizadas/js/desk_theme.js"  # desativado: so servia pro experimento de topbar teal, revertido
@@ -247,6 +247,26 @@ doc_events = {
 		for doctype in ("Purchase Order", "Supplier Quotation", "Request for Quotation", "Material Request")
 	},
 }
+
+# Purchasing step bar cache (procurement/steps_cache.py): any write of a DocType of the chain bumps the cache generation
+# (one Redis SET after the commit). `on_change` covers insert, save, submit, cancel and update-after-submit.
+# Appended to the existing handlers, never replacing them.
+# Keep this list equal to `procurement.process_view.STEP_DOCTYPES` (guarded by a test).
+for _doctype in (
+	"Material Request",
+	"Request for Quotation",
+	"Supplier Quotation",
+	"Purchase Order",
+	"Purchase Receipt",
+	"Purchase Invoice",
+):
+	for _event in ("on_change", "on_trash"):
+		_handlers = doc_events.setdefault(_doctype, {}).get(_event, [])
+		_handlers = [_handlers] if isinstance(_handlers, str) else list(_handlers)
+		doc_events[_doctype][_event] = [
+			*_handlers,
+			"integracoes_customizadas.procurement.steps_cache.invalidate",
+		]
 
 # Scheduled Tasks
 # ---------------
