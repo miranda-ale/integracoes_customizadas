@@ -113,11 +113,13 @@ There are also cross-cutting features: [uppercase normalization of records](#rec
 
 ### Exams (`Provas` module)
 
-- **Disciplina** and **Questão**: question bank by knowledge area, difficulty and position (`Designation`), with
-  alternatives and the correct one marked.
-- **Prova** (submittable): composition from the question bank, linked to an Edital.
-- **Edital**: recruitment processes with stages and candidates, integrated with HRMS *Job Applicant*, *Job Opening*
-  and *Interview*.
+- **Integ Discipline** ("Disciplina") and **Integ Question** ("Questão"): question bank by knowledge area, difficulty
+  and position (`Designation`), with options (`Integ Question Option Item`) and the correct one marked.
+- **Integ Exam** ("Prova", submittable): composition from the question bank, linked to an Integ Notice.
+- **Integ Notice** ("Edital"): recruitment processes with stages and candidates, integrated with HRMS *Job Applicant*,
+  *Job Opening* and *Interview* (Custom Field `edital`).
+- The DocTypes carry the `Integ` prefix since Phase 2 wave 1 (patch `s05_rename_exam_doctypes`,
+  [ADR-007](docs/adr-007-exam-doctypes-phase-2.md)); the pt-BR names come from `translations/pt-BR.csv`.
 - **Reports:** Integ Candidates by Stage, Integ Candidates by Status and Integ Notice Comparison.
 - **Print formats:** Integ Notice Draft, Integ Full Exam and Integ Exam Answer Key.
 - Details in [docs/exams-module.md](docs/exams-module.md) (the document header still says "Version 0.1.0").

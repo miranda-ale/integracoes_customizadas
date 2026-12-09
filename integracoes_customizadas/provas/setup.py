@@ -23,7 +23,7 @@ def create_edital_custom_fields():
 					"fieldname": "edital",
 					"fieldtype": "Link",
 					"label": "Edital",
-					"options": "Edital",
+					"options": "Integ Notice",
 					"insert_after": "job_title",
 					"description": "Edital vinculado a este candidato",
 				}
@@ -36,7 +36,7 @@ def create_edital_custom_fields():
 					"fieldname": "edital",
 					"fieldtype": "Link",
 					"label": "Edital",
-					"options": "Edital",
+					"options": "Integ Notice",
 					"insert_after": "interview_round",
 					"description": "Edital vinculado a esta entrevista",
 				}
@@ -98,15 +98,15 @@ def criar_custom_fields_edital():
 
 
 def remover_link_prova_edital_invalido():
-	"""Remove link inválido Prova -> Edital que causa erro de coluna inexistente."""
+	"""Remove the invalid Integ Exam -> Integ Notice DocType Link (it pointed to a missing column)."""
 	try:
 		exists = frappe.db.exists(
 			"DocType Link",
 			{
-				"parent": "Prova",
+				"parent": "Integ Exam",
 				"parenttype": "DocType",
 				"parentfield": "links",
-				"link_doctype": "Edital",
+				"link_doctype": "Integ Notice",
 				"link_fieldname": "edital",
 			},
 		)
@@ -114,10 +114,10 @@ def remover_link_prova_edital_invalido():
 			frappe.db.delete(
 				"DocType Link",
 				{
-					"parent": "Prova",
+					"parent": "Integ Exam",
 					"parenttype": "DocType",
 					"parentfield": "links",
-					"link_doctype": "Edital",
+					"link_doctype": "Integ Notice",
 					"link_fieldname": "edital",
 				},
 			)

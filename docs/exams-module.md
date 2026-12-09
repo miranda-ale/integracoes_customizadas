@@ -19,7 +19,10 @@ The Exams module ("Provas") is an ERPNext/HRMS extension that allows complete ma
 
 ## DocTypes
 
-### 1. Disciplina (Subject)
+Since Phase 2 wave 1 ([ADR-007](adr-007-exam-doctypes-phase-2.md)) the DocTypes carry the `Integ` prefix; the
+pt-BR names in parentheses are the Desk labels (`translations/pt-BR.csv`).
+
+### 1. Integ Discipline ("Disciplina")
 
 Categorizes questions by knowledge area.
 
@@ -30,33 +33,33 @@ Categorizes questions by knowledge area.
 
 ---
 
-### 2. Questão (Question)
+### 2. Integ Question ("Questão")
 
 Question bank used to compose the exams.
 
 **Main fields:**
 - `enunciado`: Question text
-- `disciplina`: Link to Disciplina
+- `disciplina`: Link to Integ Discipline
 - `nivel_dificuldade`: Easy, Medium or Hard
 - `designations`: Positions the question applies to (optional if the subject applies to all)
-- `alternativas`: Table of alternatives with the correct one marked
+- `alternativas`: Table of options (`Integ Question Option Item`) with the correct one marked
 
 **Features:**
 - Dynamic validation: the `designations` field is optional when the subject applies to all positions
 
 ---
 
-### 3. Prova (Exam)
+### 3. Integ Exam ("Prova", submittable)
 
-Set of questions linked to an Edital.
+Set of questions linked to an Integ Notice.
 
 **Main fields:**
 - `titulo`: Exam name
-- `edital`: Link to the Edital (required)
+- `edital`: Link to the Integ Notice (required)
 - `designation`: Position (filled automatically from the Edital)
 - `data_aplicacao`: Application date
 - `duracao_minutos`: Duration
-- `questoes`: Table of selected questions
+- `questoes`: Table of selected questions (`Integ Exam Question Item`)
 - `status`: Draft, Published, Applied, Closed (stored in pt-BR)
 
 **Features:**
@@ -65,7 +68,7 @@ Set of questions linked to an Edital.
 
 ---
 
-### 4. Edital (Recruitment notice)
+### 4. Integ Notice ("Edital", recruitment notice)
 
 Central DocType for recruitment process management.
 
@@ -109,7 +112,7 @@ Central DocType for recruitment process management.
 
 ---
 
-### 5. Edital Etapa Item (Child Table)
+### 5. Integ Notice Stage Item ("Edital Etapa Item", child table)
 
 Stages of the recruitment process.
 
@@ -123,7 +126,7 @@ Stages of the recruitment process.
 
 ---
 
-### 6. Edital Candidato Item (Child Table)
+### 6. Integ Notice Candidate Item ("Edital Candidato Item", child table)
 
 Candidates registered in the notice.
 
@@ -181,10 +184,10 @@ Comparison of metrics between different notices.
 The module automatically creates the following Custom Fields on the standard DocTypes:
 
 ### Interview
-- `edital`: Link to Edital
+- `edital`: Link to Integ Notice
 
 ### Job Applicant
-- `edital`: Link to Edital
+- `edital`: Link to Integ Notice
 
 **Automatic creation:** the fields are created through the `after_migrate` hook, ensuring they exist after every migration.
 
@@ -217,7 +220,7 @@ from integracoes_customizadas.provas.setup import criar_custom_fields_edital
 criar_custom_fields_edital()
 ```
 
-### edital.py
+### integ_notice.py (old path `provas/doctype/edital/edital.py` kept as a deprecated alias)
 
 ```python
 @frappe.whitelist()
@@ -249,7 +252,7 @@ def gerar_publicacao_blog(edital_name)
 ```
 Generates a blog post with the notice information.
 
-### prova.py
+### integ_exam.py (old path `provas/doctype/prova/prova.py` kept as a deprecated alias)
 
 ```python
 @frappe.whitelist()
@@ -266,24 +269,26 @@ provas/
 ├── __init__.py
 ├── setup.py                    # Installation and Custom Fields
 ├── doctype/
-│   ├── alternativa_questao/
-│   ├── disciplina/
-│   ├── disciplina_designation_item/
-│   ├── edital/
-│   ├── edital_candidato_item/
-│   ├── edital_etapa_item/
-│   ├── prova/
-│   ├── prova_questao_item/
-│   ├── questao/
-│   └── questao_designation_item/
+│   ├── edital/                       # deprecated alias module (no JSON)
+│   ├── integ_discipline/
+│   ├── integ_discipline_position_item/
+│   ├── integ_exam/
+│   ├── integ_exam_question_item/
+│   ├── integ_notice/
+│   ├── integ_notice_candidate_item/
+│   ├── integ_notice_stage_item/
+│   ├── integ_question/
+│   ├── integ_question_option_item/
+│   ├── integ_question_position_item/
+│   └── prova/                        # deprecated alias module (no JSON)
 ├── print_format/
-│   ├── gabarito/
-│   ├── minuta_edital/
-│   └── prova_completa/
+│   ├── integ_exam_answer_key/
+│   ├── integ_full_exam/
+│   └── integ_notice_draft/
 └── report/
-    ├── candidatos_por_etapa/
-    ├── candidatos_por_status/
-    └── comparativo_entre_editais/
+    ├── integ_candidates_by_stage/
+    ├── integ_candidates_by_status/
+    └── integ_notice_comparison/
 ```
 
 ---
