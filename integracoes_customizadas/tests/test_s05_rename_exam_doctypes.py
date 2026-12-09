@@ -171,7 +171,9 @@ class TestRenameExamDoctypes(FrappeTestCase):
 		exam.cancel()
 		self.assertEqual(exam.docstatus, 2)
 
-		amended = frappe.copy_doc(exam)
+		# as the Desk "Amend" does: no_copy fields (amended_from, identificador) are not copied
+		amended = frappe.copy_doc(exam, ignore_no_copy=False)
+		self.assertFalse(amended.identificador)
 		amended.docstatus = 0
 		amended.amended_from = exam.name
 		amended.flags.ignore_links = True
@@ -179,6 +181,8 @@ class TestRenameExamDoctypes(FrappeTestCase):
 		self.assertEqual(amended.amended_from, exam.name)
 		self.assertEqual(amended.name, f"{exam.name}-1")
 		self.assertEqual(amended.questoes[0].parenttype, EXAM)
+		self.assertTrue(amended.identificador)
+		self.assertNotEqual(amended.identificador, exam.identificador)
 
 	def test_old_whitelisted_paths_are_the_same_functions(self):
 		from integracoes_customizadas.provas.doctype.edital import edital as old_notice
