@@ -4,7 +4,7 @@
 """Prepara um site novo (CI) com o que em produção foi criado à mão e o app não instala.
 
 Stubs dos DocTypes que os Custom Fields do fixture referenciam e o Custom Field `Item.custom_código_bionexo`
-(usado por `importacao_bionexo.py` e pelos testes de importação) e os Custom Fields do RFQ `custom_id_bionexo` e
+(usado por `integ_bionexo_import.py` e pelos testes de importação) e os Custom Fields do RFQ `custom_id_bionexo` e
 `custom_link_bionexo` e o Property Setter que torna `suppliers` opcional no RFQ (criados em produção pelo patch
 `bionexo_to_request_for_quotation`).
 

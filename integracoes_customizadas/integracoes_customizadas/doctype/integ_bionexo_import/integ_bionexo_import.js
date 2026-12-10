@@ -3,7 +3,7 @@
 
 const METODOS = "integracoes_customizadas.bionexo.importacao";
 
-frappe.ui.form.on("Importacao Bionexo", {
+frappe.ui.form.on("Integ Bionexo Import", {
 	setup(frm) {
 		frm.set_query("material_request", () => ({
 			filters: { docstatus: 1, material_request_type: "Purchase" },
@@ -95,7 +95,7 @@ frappe.ui.form.on("Importacao Bionexo", {
 	},
 });
 
-frappe.ui.form.on("Importacao Bionexo Item", {
+frappe.ui.form.on("Integ Bionexo Import Line Item", {
 	item_code(frm, cdt, cdn) {
 		const linha = locals[cdt][cdn];
 		if (linha.item_code && linha.ignorar) frappe.model.set_value(cdt, cdn, "ignorar", 0);

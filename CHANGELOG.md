@@ -18,6 +18,17 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 ## Unreleased
 
+- Phase 2 wave 2 of the DocTypes (Bionexo import, see `docs/adr-008-bionexo-import-doctypes-phase-2.md`): the four
+  DocTypes are renamed to English with the `Integ` prefix by patch `s06_rename_bionexo_import_doctypes`
+  (`[pre_model_sync]`, idempotent): `Importacao Bionexo` -> `Integ Bionexo Import`, `Importacao Bionexo Cotacao` ->
+  `Integ Bionexo Import Quotation Item`, `Importacao Bionexo Fornecedor` -> `Integ Bionexo Import Supplier Item`,
+  `Importacao Bionexo Item` -> `Integ Bionexo Import Line Item`. Folders, controllers, Table options, the form script,
+  the RFQ button, the cancel/delete hooks of Material Request, Request for Quotation, Supplier Quotation and Purchase
+  Order, `auto_cancel_exempted_doctypes`, the Buying workspace card and the tests use the new names; the pt-BR names are
+  in `translations/pt-BR.csv`. Fieldnames, the naming series `IMP-BNX-` and the Module Def are unchanged.
+- Fix: the `supplier_quotation` and `purchase_order` links of the Bionexo import quotation rows are `no_copy`, so the
+  Amend of a cancelled import no longer fails with "Cannot link cancelled document" (found while checking the amend of
+  the submittable import for the rename).
 - Phase 2 wave 1 of the DocTypes (Provas module, see `docs/adr-007-exam-doctypes-phase-2.md`): the ten DocTypes are
   renamed to English with the `Integ` prefix by patch `s05_rename_exam_doctypes` (`[pre_model_sync]`, idempotent):
   `Edital` -> `Integ Notice`, `Edital Candidato Item` -> `Integ Notice Candidate Item`, `Edital Etapa Item` ->

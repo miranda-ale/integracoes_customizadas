@@ -89,7 +89,7 @@ LAYOUTS = {
 			(
 				"Bionexo",
 				[
-					("Importação do PDF Bionexo", "DocType", "Importacao Bionexo"),
+					("Importação do PDF Bionexo", "DocType", "Integ Bionexo Import"),
 					("Mapa de Preços", "Report", "Integ RFQ Price Map"),
 				],
 			),

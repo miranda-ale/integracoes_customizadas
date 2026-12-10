@@ -1,4 +1,4 @@
-"""Card "Bionexo" no workspace Buying com o atalho da Importacao Bionexo (idempotente)."""
+"""Card "Bionexo" in the Buying workspace with the Integ Bionexo Import shortcut (idempotent)."""
 
 import json
 
@@ -6,7 +6,7 @@ import frappe
 
 WORKSPACE = "Buying"
 CARD_LABEL = "Bionexo"
-LINKS = [("Importacao Bionexo", "Importação do PDF Bionexo")]
+LINKS = [("Integ Bionexo Import", "Importação do PDF Bionexo")]
 
 
 def ensure_buying_card():
