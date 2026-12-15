@@ -18,6 +18,18 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 ## Unreleased
 
+- Phase 2 wave 4 of the DocTypes (legal case and legal subject, see
+  `docs/adr-010-legal-case-and-legal-subject-phase-2.md`): four DocTypes are renamed to English with the `Integ` prefix
+  by patch `s08_rename_legal_case_doctypes` (`[pre_model_sync]`, idempotent): `Processo Judicial` -> `Integ Legal Case`,
+  `Processo Judicial Assunto` -> `Integ Legal Case Subject Item`, `Processo Judicial Movimento` ->
+  `Integ Legal Case Movement Item`, `Assunto Judicial` -> `Integ Legal Subject`. Every child row of the case (these two
+  tables and the seven of wave 3) now has `parenttype` `Integ Legal Case`. The patch stops before any rename when one of
+  the eight legacy patches that read the old names is not recorded (the site must migrate to the previous release
+  first). Folders, controllers, form and list scripts, the DataJud sync, the party link, the deadline alerts, the
+  dashboard counts and indicators, the five reports, three number cards, six dashboard charts, the `Assuntos Judiciais`
+  chart source, the `Integ Legal` workspace links and the tests use the new names; the pt-BR names are in
+  `translations/pt-BR.csv`. Fieldnames, record names and module paths are unchanged. `rh_brasil` reads these DocTypes:
+  its compatibility change merges first.
 - Phase 2 wave 3 of the DocTypes (legal case child tables and DataJud, see
   `docs/adr-009-legal-case-children-and-datajud-phase-2.md`): nine DocTypes are renamed to English with the `Integ`
   prefix by patch `s07_rename_legal_case_children_and_datajud` (`[pre_model_sync]`, idempotent): `DataJud Settings` ->

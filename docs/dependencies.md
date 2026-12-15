@@ -12,7 +12,7 @@ fallback), never at module import time.
 | `frappe/erpnext@version-15` | Buying/Stock chain (Request for Quotation, Purchase Receipt/Invoice, Workspace `Buying`), Supplier, Company. |
 | `frappe/hrms@version-15` | Exams module (Job Applicant, Interview Round, Shift Type) and Employee/Designation custom fields. |
 | `still-pulse/rh_brasil@develop` | `rh_brasil.documentos.format_cpf` (Legal module) and the Employee CPF field convention. |
-| `still-pulse/busca_cnpj@develop` | CNPJ lookup/validation (`busca_cnpj.api.lookup_cnpj`, `confirm_cnpj_data`, `busca_cnpj.cnpj.*`) used by the Legal module and the Bionexo import; its JS helper `busca_cnpj.taxid` is used in `processo_judicial.js` behind a `window.busca_cnpj?.taxid` guard. |
+| `still-pulse/busca_cnpj@develop` | CNPJ lookup/validation (`busca_cnpj.api.lookup_cnpj`, `confirm_cnpj_data`, `busca_cnpj.cnpj.*`) used by the Legal module and the Bionexo import; its JS helper `busca_cnpj.taxid` is used in `integ_legal_case.js` behind a `window.busca_cnpj?.taxid` guard. |
 
 The English names of `busca_cnpj` are used here; the Portuguese aliases it keeps are deprecated and not used.
 
@@ -32,9 +32,9 @@ these modules must keep a deprecated alias until the consumers migrate:
 | --- | --- |
 | `rh_brasil` | `whatsapp.roteador` (`variar_ativo`, `escolher`), `whatsapp.modelos` (`contexto`, `_renderizar_texto`, `_ENV`), hook `whatsapp_contexto_extra`; Employee/Designation custom fields shipped in `fixtures/custom_field.json` (`custom_cpf`, `custom_matricula`, `custom_rg`, `custom_carga_horária_mensal`, ...). |
 | `assinatura_eletronica` | `whatsapp.conector` (`normalizar_numero_br`, `estado_conexao`, `verificar_numero`, `EvolutionIndisponivel`, `NumeroInvalido`, `EnvioRejeitado`), `whatsapp.roteador`; WhatsApp status events (`evolution_webhook_handlers` hook). |
-| `rh_brasil` (Legal) | `separation_history.py` (`processos_judiciais`, `_assunto_nomes`) reads `Processo Judicial`, `Processo Judicial Assunto`, `Processo Judicial Movimento` and `Assunto Judicial` by name; none of them is renamed by ADR-009 (wave 3), so wave 4 needs a compatibility change there first. |
+| `rh_brasil` (Legal) | `separation_history.py` (`processos_judiciais`, `_assunto_nomes`) reads the legal case, its subject and movement tables and the subject catalogue by name. ADR-010 (wave 4) renames them to `Integ Legal Case`, `Integ Legal Case Subject Item`, `Integ Legal Case Movement Item` and `Integ Legal Subject` (child rows with `parenttype` `Integ Legal Case`); the `rh_brasil` compatibility change (branch `claude/phase2-integ-w4-compat`) merges before it. |
 | `pulse_gestor` | `whatsapp.modelos.enviar_modelo`, `whatsapp.conector.normalizar_numero_br`. |
-| `pulse_platform` (dev-data tool, not an app) | `tools/dev-data`: its seeder test lists the Bionexo import DocTypes as not seeded under the names before ADR-008 (`Importacao Bionexo*`); follow-up there. No app of the set nor `pulse_mobile` cites them (checked on `origin/develop`, 2026-12-09). Its seeder and checklist also cite `DataJud Settings`/`DataJud Sync Log` (renamed in ADR-009); follow-up there. |
+| `pulse_platform` (dev-data tool, not an app) | `tools/dev-data`: its seeder test lists the Bionexo import DocTypes as not seeded under the names before ADR-008 (`Importacao Bionexo*`); follow-up there. No app of the set nor `pulse_mobile` cites them (checked on `origin/develop`, 2026-12-09). Its seeder and checklist also cite `DataJud Settings`/`DataJud Sync Log` (renamed in ADR-009); follow-up there. Its seeder, seeder test and checklist cite `Processo Judicial`, `Assunto Judicial` and the two child tables (renamed in ADR-010); follow-up there. |
 | `clm` | Nothing of the Exams module: its "Edital" strings are labels and a file prefix of its own notices (checked on `origin/develop`, 2026-12-09, after the DocType was renamed to `Integ Notice`, ADR-007). |
 
 ## Ownership notes

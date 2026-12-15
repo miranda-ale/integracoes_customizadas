@@ -7,7 +7,7 @@ Bionexo import and the `clm` e-mail layout):
 | Area | Module | What it delivers |
 | --- | --- | --- |
 | **WhatsApp** notifications | Integracoes Customizadas | Evolution API v2, templates with variants, multiple instances |
-| **Legal** ("Jurídico") | Juridico | Lawsuit (Processo Judicial) with DataJud, legal management, provisioning, agenda and reports |
+| **Legal** ("Jurídico") | Juridico | Lawsuit (Integ Legal Case, pt-BR "Processo Judicial") with DataJud, legal management, provisioning, agenda and reports |
 | **Exams** ("Provas") | Provas | Question bank, exams and recruitment notices (editais) |
 | **Purchasing** ("Compras") | Integracoes Customizadas | Bionexo, Price Map, Nota Fiscal (tax invoice) on receipt, process stages and lean workspaces |
 
@@ -74,13 +74,15 @@ There are also cross-cutting features: [uppercase normalization of records](#rec
 
 **Registration and DataJud**
 
-- **Processo Judicial** in draft or completed, with CNJ number, court, company, phase, risk, status, subjects and
+- **Integ Legal Case** (pt-BR "Processo Judicial"; renamed from `Processo Judicial` in Phase 2 wave 4, patch
+  `s08_rename_legal_case_doctypes`, [ADR-010](docs/adr-010-legal-case-and-legal-subject-phase-2.md)) in draft or completed, with CNJ number, court, company, phase, risk, status, subjects and
   movements. Data coming from DataJud is protected against manual editing.
 - **Parties:** table of parties with a main party, including parties without a registration and identification of
   former employees; the *Terceiros* (third parties, i.e. patients) option links to Contacts. The child tables of
   parties, lawyers, claims, hearings, deposits, agreements and court costs are `Integ Legal Case <Party|Lawyer|Claim|
-  Hearing|Deposit|Agreement|Court Cost> Item` since Phase 2 wave 3 (ADR-009); the parent `Processo Judicial` and its
-  subjects/movements tables keep their names until wave 4.
+  Hearing|Deposit|Agreement|Court Cost> Item` since Phase 2 wave 3 (ADR-009); the subjects and movements tables are
+  `Integ Legal Case Subject Item` and `Integ Legal Case Movement Item`, and the subject catalogue is
+  `Integ Legal Subject` (pt-BR "Assunto Judicial"), since wave 4 (ADR-010).
 - **Integ DataJud Settings** (pt-BR "Configurações DataJud"; renamed from `DataJud Settings` in Phase 2 wave 3, patch
   `s07_rename_legal_case_children_and_datajud`, [ADR-009](docs/adr-009-legal-case-children-and-datajud-phase-2.md)):
   lookup by CNJ number and court, manual fetching of case updates and automatic follow-up of
@@ -256,7 +258,7 @@ integracoes_customizadas/
 └── tests/           # 14 files (WhatsApp, Bionexo, Purchasing, Legal, uppercase, access policy)
 ```
 
-There is also `juridico/doctype/processo_judicial/test_processo_judicial.py`.
+There is also `juridico/doctype/integ_legal_case/test_integ_legal_case.py`.
 
 Tests (from the bench root):
 
