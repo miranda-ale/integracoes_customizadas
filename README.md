@@ -77,11 +77,16 @@ There are also cross-cutting features: [uppercase normalization of records](#rec
 - **Processo Judicial** in draft or completed, with CNJ number, court, company, phase, risk, status, subjects and
   movements. Data coming from DataJud is protected against manual editing.
 - **Parties:** table of parties with a main party, including parties without a registration and identification of
-  former employees; the *Terceiros* (third parties, i.e. patients) option links to Contacts.
-- **DataJud Settings:** lookup by CNJ number and court, manual fetching of case updates and automatic follow-up of
+  former employees; the *Terceiros* (third parties, i.e. patients) option links to Contacts. The child tables of
+  parties, lawyers, claims, hearings, deposits, agreements and court costs are `Integ Legal Case <Party|Lawyer|Claim|
+  Hearing|Deposit|Agreement|Court Cost> Item` since Phase 2 wave 3 (ADR-009); the parent `Processo Judicial` and its
+  subjects/movements tables keep their names until wave 4.
+- **Integ DataJud Settings** (pt-BR "Configurações DataJud"; renamed from `DataJud Settings` in Phase 2 wave 3, patch
+  `s07_rename_legal_case_children_and_datajud`, [ADR-009](docs/adr-009-legal-case-children-and-datajud-phase-2.md)):
+  lookup by CNJ number and court, manual fetching of case updates and automatic follow-up of
   lawsuits in progress (business days at 03:00, in a single batch on a dedicated `datajud` queue, never one lawsuit
   per task again). 100 s timeout on interactive queries (12 s in batch); on failure, the previous data is preserved,
-  the error is classified and grouped in **DataJud Sync Log**, and a circuit breaker pauses the automatic
+  the error is classified and grouped in **Integ DataJud Sync Log**, and a circuit breaker pauses the automatic
   synchronization after consecutive failures (see [docs/datajud-log-quality.md](docs/datajud-log-quality.md)).
   Attachment per movement, with reading of sub-movements.
 - **Links** with Employee, Customer, Supplier, Contact and related lawsuits, in the connection panels.

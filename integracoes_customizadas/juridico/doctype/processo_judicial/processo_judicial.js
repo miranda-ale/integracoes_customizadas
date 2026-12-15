@@ -42,7 +42,7 @@ frappe.ui.form.on("Processo Judicial", {
 	},
 });
 
-frappe.ui.form.on("Processo Judicial Parte", {
+frappe.ui.form.on("Integ Legal Case Party Item", {
 	tipo_parte(frm, cdt, cdn) {
 		const linha = locals[cdt][cdn];
 		frappe.model.set_value(cdt, cdn, "parte", "");

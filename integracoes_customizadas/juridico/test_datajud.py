@@ -29,14 +29,14 @@ class TestClassificacaoDeErros(FrappeTestCase):
 		with patch.object(datajud.requests, "post", return_value=_resposta(200)):
 			conteudo = datajud._post("stj", {}, "chave-publica-1234")
 		self.assertEqual(conteudo, {"hits": {"hits": []}})
-		self.assertEqual(frappe.db.count("DataJud Sync Log"), 0)
+		self.assertEqual(frappe.db.count("Integ DataJud Sync Log"), 0)
 
 	def test_403_classifica_como_autenticacao_e_mascara_a_chave(self):
 		with patch.object(datajud.requests, "post", return_value=_resposta(403, corpo="security_exception")):
 			with self.assertRaises(datajud.DataJudError) as contexto:
 				datajud._post("stj", {}, "chave-publica-1234", numero_processo="123")
 		self.assertEqual(contexto.exception.tipo_erro, datajud.ERRO_AUTENTICACAO)
-		log = frappe.get_last_doc("DataJud Sync Log")
+		log = frappe.get_last_doc("Integ DataJud Sync Log")
 		self.assertEqual(log.tipo_erro, datajud.ERRO_AUTENTICACAO)
 		self.assertEqual(log.status_http, 403)
 		self.assertEqual(log.api_key_mascarada, "chav…")
@@ -103,7 +103,7 @@ class TestColetorAgrupaPorExecucao(FrappeTestCase):
 
 		coletor.persistir()
 		logs = frappe.get_all(
-			"DataJud Sync Log", filters={"execucao": coletor.execucao}, fields=["tipo_erro", "contagem"]
+			"Integ DataJud Sync Log", filters={"execucao": coletor.execucao}, fields=["tipo_erro", "contagem"]
 		)
 		self.assertEqual(len(logs), 2)
 		contagens = {linha.tipo_erro: linha.contagem for linha in logs}
@@ -113,7 +113,7 @@ class TestColetorAgrupaPorExecucao(FrappeTestCase):
 
 class TestCircuitBreaker(FrappeTestCase):
 	def _config_zerada(self):
-		config = frappe.get_single("DataJud Settings")
+		config = frappe.get_single("Integ DataJud Settings")
 		config.circuito_aberto = 0
 		config.circuito_tipo_falha = None
 		config.circuito_motivo = None
@@ -174,17 +174,17 @@ class TestCircuitBreaker(FrappeTestCase):
 		self.assertEqual(config.falhas_consecutivas, 0)
 
 	def test_trocar_a_chave_reabre_o_circuito_de_autenticacao(self):
-		config = frappe.get_single("DataJud Settings")
+		config = frappe.get_single("Integ DataJud Settings")
 		config.api_key = "chave-antiga-0000"
 		config.save(ignore_permissions=True)
 		with patch.object(datajud, "_notificar_administradores"):
 			for _ in range(3):
 				datajud._abrir_ou_manter_circuito(config, datajud.ERRO_AUTENTICACAO)
 		config.save(ignore_permissions=True)
-		self.assertTrue(frappe.get_single("DataJud Settings").circuito_aberto)
+		self.assertTrue(frappe.get_single("Integ DataJud Settings").circuito_aberto)
 
-		nova_config = frappe.get_single("DataJud Settings")
+		nova_config = frappe.get_single("Integ DataJud Settings")
 		nova_config.api_key = "chave-nova-1111"
 		nova_config.save(ignore_permissions=True)
 
-		self.assertFalse(frappe.get_single("DataJud Settings").circuito_aberto)
+		self.assertFalse(frappe.get_single("Integ DataJud Settings").circuito_aberto)

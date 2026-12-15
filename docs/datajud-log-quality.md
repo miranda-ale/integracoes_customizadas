@@ -15,7 +15,7 @@ court, including with the official public key published on the CNJ wiki. Two sym
 ## Structured and grouped log
 
 Every API call goes through `_post` (`juridico/datajud.py`), which measures response time, classifies the failure and
-writes a **DataJud Sync Log**:
+writes an **Integ DataJud Sync Log**:
 
 | Field | Content |
 | --- | --- |
@@ -32,17 +32,17 @@ immediately, with `contagem=1`. The **batch** synchronization (see below) accumu
 `_ColetorErros` and writes only at the end of the run -- so never more than one record per error type and run, even
 with 56 lawsuits failing at the same time.
 
-`DataJud Settings` summarizes the state in its own fields (`ultima_sincronizacao_sucesso`, `ultimo_erro`,
+`Integ DataJud Settings` summarizes the state in its own fields (`ultima_sincronizacao_sucesso`, `ultimo_erro`,
 `ultimo_erro_status_http`, `falhas_consecutivas`), without needing to open the Error Log.
 
 ## Circuit breaker
 
-`DataJud Settings` also holds the circuit state (`circuito_aberto`, `circuito_tipo_falha`, `circuito_motivo`,
+`Integ DataJud Settings` also holds the circuit state (`circuito_aberto`, `circuito_tipo_falha`, `circuito_motivo`,
 `circuito_aberto_em`, `circuito_nivel_backoff`, `circuito_proxima_tentativa`):
 
 - It opens after consecutive failures of the same type: 3 of `Autenticação` or 5 of `Limite de Requisições`/`Indisponível`
   (`LIMITE_FALHAS_CIRCUITO`). A failure of a different type restarts the count.
-- **Authentication**: does not retry by itself -- only changing the key in `DataJud Settings` reopens the circuit
+- **Authentication**: does not retry by itself -- only changing the key in `Integ DataJud Settings` reopens the circuit
   (`DataJudSettings.validate()` detects `has_value_changed("api_key")` and resets the circuit fields).
 - **Rate limit / Unavailable**: reopens by itself with exponential backoff (`BACKOFF_INICIAL_MINUTOS = 15`, doubling
   on each failure up to `BACKOFF_MAXIMO_MINUTOS = 240`).

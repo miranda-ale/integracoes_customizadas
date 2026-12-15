@@ -91,7 +91,7 @@ def alertar_prazos():
 	"""Job diário: avisa o responsável, uma vez, dos prazos abertos vencidos ou que vencem em até DIAS_ALERTA_PRAZO dias."""
 	limite = f"{add_days(today(), DIAS_ALERTA_PRAZO)} 23:59:59"
 	linhas = frappe.get_all(
-		"Processo Judicial Audiencia",
+		"Integ Legal Case Hearing Item",
 		filters={
 			"parenttype": "Processo Judicial",
 			"categoria": "Prazo",
@@ -124,5 +124,5 @@ def alertar_prazos():
 			}
 		).insert(ignore_permissions=True)
 		frappe.db.set_value(
-			"Processo Judicial Audiencia", linha.name, "alerta_enviado_em", today(), update_modified=False
+			"Integ Legal Case Hearing Item", linha.name, "alerta_enviado_em", today(), update_modified=False
 		)

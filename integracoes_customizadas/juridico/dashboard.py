@@ -51,7 +51,7 @@ def get_open_count(doctype: str, name: str | int, items: str | list | None = Non
 		return resultado
 	processos = set(
 		frappe.get_all(
-			"Processo Judicial Parte",
+			"Integ Legal Case Party Item",
 			filters={
 				"parenttype": "Processo Judicial",
 				"parentfield": "partes",
