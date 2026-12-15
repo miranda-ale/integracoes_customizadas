@@ -114,6 +114,7 @@ class TestRenameLegalCaseDocTypes(FrappeTestCase):
 		child = "Integ Legal Case Movement Item"
 		rows = {"s08-old": "Processo Judicial", "s08-lower": "processo judicial", "s08-other": "Outro Pai"}
 		table = frappe.qb.DocType(child)
+		self.addCleanup(lambda: frappe.qb.from_(table).delete().where(table.name.isin(list(rows))).run())
 		for name, parenttype in rows.items():
 			frappe.qb.into(table).columns("name", "parent", "parenttype", "parentfield", "idx").insert(
 				name, "s08-case", parenttype, "movimentos", 1
@@ -126,7 +127,9 @@ class TestRenameLegalCaseDocTypes(FrappeTestCase):
 
 	def test_no_child_row_of_the_case_keeps_the_old_parenttype(self):
 		for child in TABLES.values():
-			self.assertFalse(frappe.db.exists(child, {"parenttype": "Processo Judicial"}), child)
+			table = frappe.qb.DocType(child)
+			parenttypes = frappe.qb.from_(table).select(table.parenttype).distinct().run(pluck=True)
+			self.assertNotIn("Processo Judicial", parenttypes, child)  # compared in Python: exact name only
 
 	def test_code_and_workspace_cite_the_new_names(self):
 		for link_to in (PARENT, "Integ Legal Subject"):
