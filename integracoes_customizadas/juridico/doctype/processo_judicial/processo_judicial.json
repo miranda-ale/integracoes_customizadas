@@ -490,7 +490,7 @@
       "fieldname": "partes",
       "fieldtype": "Table",
       "label": "Partes",
-      "options": "Processo Judicial Parte"
+      "options": "Integ Legal Case Party Item"
     },
     {
       "fieldname": "polo_empresa",
@@ -576,7 +576,7 @@
       "fieldname": "advogados",
       "fieldtype": "Table",
       "label": "Advogados",
-      "options": "Processo Judicial Advogado"
+      "options": "Integ Legal Case Lawyer Item"
     },
     {
       "fieldname": "secao_pedidos",
@@ -587,7 +587,7 @@
       "fieldname": "pedidos",
       "fieldtype": "Table",
       "label": "Pedidos",
-      "options": "Processo Judicial Pedido"
+      "options": "Integ Legal Case Claim Item"
     },
     {
       "fieldname": "secao_provisao",
@@ -646,7 +646,7 @@
       "fieldname": "audiencias",
       "fieldtype": "Table",
       "label": "Audiências e Prazos",
-      "options": "Processo Judicial Audiencia"
+      "options": "Integ Legal Case Hearing Item"
     },
     {
       "fieldname": "secao_depositos",
@@ -657,7 +657,7 @@
       "fieldname": "depositos",
       "fieldtype": "Table",
       "label": "Depósitos",
-      "options": "Processo Judicial Deposito"
+      "options": "Integ Legal Case Deposit Item"
     },
     {
       "fieldname": "secao_acordos",
@@ -668,7 +668,7 @@
       "fieldname": "acordos",
       "fieldtype": "Table",
       "label": "Acordos",
-      "options": "Processo Judicial Acordo"
+      "options": "Integ Legal Case Agreement Item"
     },
     {
       "fieldname": "secao_custas",
@@ -679,7 +679,7 @@
       "fieldname": "custas",
       "fieldtype": "Table",
       "label": "Custas",
-      "options": "Processo Judicial Custa"
+      "options": "Integ Legal Case Court Cost Item"
     },
     {
       "fieldname": "secao_encerramento",
@@ -730,7 +730,7 @@
     }
   ],
   "links": [],
-  "modified": "2026-10-30 06:00:00.000000",
+  "modified": "2026-12-15 12:00:00.000000",
   "modified_by": "Administrator",
   "module": "Juridico",
   "name": "Processo Judicial",

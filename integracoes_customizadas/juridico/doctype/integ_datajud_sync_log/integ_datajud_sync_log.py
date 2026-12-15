@@ -1,5 +1,5 @@
 from frappe.model.document import Document
 
 
-class DataJudSyncLog(Document):
+class IntegDataJudSyncLog(Document):
 	pass

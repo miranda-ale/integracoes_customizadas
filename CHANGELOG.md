@@ -18,6 +18,17 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 ## Unreleased
 
+- Phase 2 wave 3 of the DocTypes (legal case child tables and DataJud, see
+  `docs/adr-009-legal-case-children-and-datajud-phase-2.md`): nine DocTypes are renamed to English with the `Integ`
+  prefix by patch `s07_rename_legal_case_children_and_datajud` (`[pre_model_sync]`, idempotent): `DataJud Settings` ->
+  `Integ DataJud Settings` (Single; values, circuit-breaker state and the encrypted `api_key` move with it),
+  `DataJud Sync Log` -> `Integ DataJud Sync Log`, and `Processo Judicial Acordo`/`Advogado`/`Audiencia`/`Custa`/
+  `Deposito`/`Parte`/`Pedido` -> `Integ Legal Case Agreement`/`Lawyer`/`Hearing`/`Court Cost`/`Deposit`/`Party`/
+  `Claim Item`. The parent `Processo Judicial` and its `Assunto`/`Movimento` tables keep their names (wave 4); its Table
+  fields point to the new children, child rows keep `parenttype` `Processo Judicial`. Folders, controllers, the party
+  form script, the deadline alerts, the dashboard counts, the cases list report, the `Integ Legal` workspace links, the
+  DataJud sync and the tests use the new names; the pt-BR names are in `translations/pt-BR.csv`. Fieldnames and
+  scheduler paths are unchanged.
 - Phase 2 wave 2 of the DocTypes (Bionexo import, see `docs/adr-008-bionexo-import-doctypes-phase-2.md`): the four
   DocTypes are renamed to English with the `Integ` prefix by patch `s06_rename_bionexo_import_doctypes`
   (`[pre_model_sync]`, idempotent): `Importacao Bionexo` -> `Integ Bionexo Import`, `Importacao Bionexo Cotacao` ->

@@ -102,7 +102,7 @@ WORKSPACES = (
 			("Cadastros", ("Tipo de Deficiencia",)),
 		),
 	),
-	("Integ Legal", "Juridico", (("Judicial", ("DataJud Sync Log",)),)),
+	("Integ Legal", "Juridico", (("Judicial", ("Integ DataJud Sync Log",)),)),
 )
 
 

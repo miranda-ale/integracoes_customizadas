@@ -4,5 +4,5 @@
 from frappe.model.document import Document
 
 
-class ProcessoJudicialDeposito(Document):
+class IntegLegalCaseDepositItem(Document):
 	pass

@@ -32,8 +32,9 @@ these modules must keep a deprecated alias until the consumers migrate:
 | --- | --- |
 | `rh_brasil` | `whatsapp.roteador` (`variar_ativo`, `escolher`), `whatsapp.modelos` (`contexto`, `_renderizar_texto`, `_ENV`), hook `whatsapp_contexto_extra`; Employee/Designation custom fields shipped in `fixtures/custom_field.json` (`custom_cpf`, `custom_matricula`, `custom_rg`, `custom_carga_horária_mensal`, ...). |
 | `assinatura_eletronica` | `whatsapp.conector` (`normalizar_numero_br`, `estado_conexao`, `verificar_numero`, `EvolutionIndisponivel`, `NumeroInvalido`, `EnvioRejeitado`), `whatsapp.roteador`; WhatsApp status events (`evolution_webhook_handlers` hook). |
+| `rh_brasil` (Legal) | `separation_history.py` (`processos_judiciais`, `_assunto_nomes`) reads `Processo Judicial`, `Processo Judicial Assunto`, `Processo Judicial Movimento` and `Assunto Judicial` by name; none of them is renamed by ADR-009 (wave 3), so wave 4 needs a compatibility change there first. |
 | `pulse_gestor` | `whatsapp.modelos.enviar_modelo`, `whatsapp.conector.normalizar_numero_br`. |
-| `pulse_platform` (dev-data tool, not an app) | `tools/dev-data`: its seeder test lists the Bionexo import DocTypes as not seeded under the names before ADR-008 (`Importacao Bionexo*`); follow-up there. No app of the set nor `pulse_mobile` cites them (checked on `origin/develop`, 2026-12-09). |
+| `pulse_platform` (dev-data tool, not an app) | `tools/dev-data`: its seeder test lists the Bionexo import DocTypes as not seeded under the names before ADR-008 (`Importacao Bionexo*`); follow-up there. No app of the set nor `pulse_mobile` cites them (checked on `origin/develop`, 2026-12-09). Its seeder and checklist also cite `DataJud Settings`/`DataJud Sync Log` (renamed in ADR-009); follow-up there. |
 | `clm` | Nothing of the Exams module: its "Edital" strings are labels and a file prefix of its own notices (checked on `origin/develop`, 2026-12-09, after the DocType was renamed to `Integ Notice`, ADR-007). |
 
 ## Ownership notes

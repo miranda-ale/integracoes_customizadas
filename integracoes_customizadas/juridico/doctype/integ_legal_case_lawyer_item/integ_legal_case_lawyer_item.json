@@ -49,10 +49,10 @@
     }
   ],
   "links": [],
-  "modified": "2026-10-30 01:00:00.000000",
+  "modified": "2026-12-15 12:00:00.000000",
   "modified_by": "Administrator",
   "module": "Juridico",
-  "name": "Processo Judicial Advogado",
+  "name": "Integ Legal Case Lawyer Item",
   "owner": "Administrator",
   "permissions": [],
   "sort_field": "modified",

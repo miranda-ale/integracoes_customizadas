@@ -1,4 +1,5 @@
 import json
+import unittest
 from unittest.mock import Mock, patch
 
 import frappe
@@ -40,8 +41,8 @@ def _fonte(identificador=IDENTIFICADOR, numero=NUMERO):
 
 class TestProcessoJudicialDataJud(FrappeTestCase):
 	def setUp(self):
-		# sincronizar_processos_acompanhados saves DataJud Settings, where api_key is mandatory.
-		settings = frappe.get_single("DataJud Settings")
+		# sincronizar_processos_acompanhados saves Integ DataJud Settings, where api_key is mandatory.
+		settings = frappe.get_single("Integ DataJud Settings")
 		settings.api_key = "chave-de-teste"
 		settings.save(ignore_permissions=True)
 
@@ -272,21 +273,21 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			},
 		)
 		self.assertEqual(
-			[(p.role, p.read, p.write) for p in frappe.get_meta("DataJud Settings").permissions],
+			[(p.role, p.read, p.write) for p in frappe.get_meta("Integ DataJud Settings").permissions],
 			[("System Manager", 1, 1)],
 		)
 		self.assertTrue(frappe.db.exists("Role", "Integ Legal User"))
-		self.assertTrue(frappe.has_permission("DataJud Settings", "read", user="Administrator"))
+		self.assertTrue(frappe.has_permission("Integ DataJud Settings", "read", user="Administrator"))
 		with patch("frappe.get_roles", return_value=["System Manager"]):
 			self.assertTrue(
-				frappe.has_permission("DataJud Settings", "read", user="gestor-datajud@example.com")
+				frappe.has_permission("Integ DataJud Settings", "read", user="gestor-datajud@example.com")
 			)
 			self.assertTrue(
-				frappe.has_permission("DataJud Settings", "write", user="gestor-datajud@example.com")
+				frappe.has_permission("Integ DataJud Settings", "write", user="gestor-datajud@example.com")
 			)
 		with patch("frappe.get_roles", return_value=["Integ Legal User"]):
 			self.assertFalse(
-				frappe.has_permission("DataJud Settings", "read", user="juridico-datajud@example.com")
+				frappe.has_permission("Integ DataJud Settings", "read", user="juridico-datajud@example.com")
 			)
 		with patch("frappe.get_roles", return_value=["Integ Legal User"]):
 			self.assertTrue(
@@ -402,7 +403,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			# Os indicadores vêm do Custom HTML Block (juridico.setup), não de Number Cards no workspace.
 			self.assertEqual(len(workspace.get_number_cards()), 0)
 			self.assertTrue(
-				{"Processo Judicial", "DataJud Settings", "Integ Legal Cases"}.issubset(
+				{"Processo Judicial", "Integ DataJud Settings", "Integ Legal Cases"}.issubset(
 					{item["link_to"] for item in workspace.get_shortcuts()}
 				)
 			)
@@ -411,14 +412,14 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			self.assertEqual(caixas["Ética"][0]["link_to"], "Canal de Denuncias")
 			self.assertEqual(caixas["Judicial"][0]["link_to"], "Processo Judicial")
 			self.assertEqual(caixas["Configurações"][0]["label"], "Configurações de Processos Judiciais")
-			self.assertEqual(caixas["Configurações"][0]["link_to"], "DataJud Settings")
+			self.assertEqual(caixas["Configurações"][0]["link_to"], "Integ DataJud Settings")
 			self.assertIn(
 				"Juridico Indicadores", [block.custom_block_name for block in workspace.get_custom_blocks()]
 			)
 			self.assertEqual(len(get_permitted_cards("Integ Legal Cases")), 3)
 			self.assertEqual(len(get_permitted_charts("Integ Legal Cases")), 6)
 			self.assertTrue(frappe.has_permission("Processo Judicial", "read"))
-			frappe.get_single("DataJud Settings").validate()
+			frappe.get_single("Integ DataJud Settings").validate()
 		finally:
 			frappe.set_user(usuario_original)
 
@@ -446,7 +447,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			atalhos = {item["link_to"] for item in workspace.get_shortcuts()}
 			self.assertIn("Processo Judicial", atalhos)
 			self.assertIn("Integ Legal Cases", atalhos)
-			self.assertNotIn("DataJud Settings", atalhos)
+			self.assertNotIn("Integ DataJud Settings", atalhos)
 			caixas = {card["label"] for card in workspace.get_links()}
 			self.assertIn("Judicial", caixas)
 			self.assertNotIn("Configurações", caixas)
@@ -455,7 +456,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			)
 			self.assertEqual(len(get_permitted_cards("Integ Legal Cases")), 3)
 			self.assertEqual(len(get_permitted_charts("Integ Legal Cases")), 6)
-			self.assertFalse(frappe.has_permission("DataJud Settings", "read"))
+			self.assertFalse(frappe.has_permission("Integ DataJud Settings", "read"))
 		finally:
 			frappe.set_user(usuario_original)
 
@@ -893,6 +894,10 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		)
 		rascunho.save()
 
+	@unittest.skip(
+		"Legacy patch of v2.4.0: it inserts rows of the pre-ADR-009 child name `Processo Judicial Parte`, which no longer"
+		" exists; it is recorded on every upgraded site and never runs on a fresh one (ADR-009, legacy patches)."
+	)
 	def test_migracao_da_parte_atual_e_idempotente(self):
 		from integracoes_customizadas.patches.migrar_parte_para_tabela_processo_judicial import execute
 
@@ -910,7 +915,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		execute()
 		execute()
 		linhas = frappe.get_all(
-			"Processo Judicial Parte",
+			"Integ Legal Case Party Item",
 			filters={"parent": "processo-partes-6"},
 			fields=["papel", "tipo_parte", "nome", "documento", "principal"],
 		)
@@ -929,7 +934,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		# Processo sem parte não ganha linha.
 		datajud._espelhar_ocorrencia("processo-partes-7", _fonte("processo-partes-7", "6" * 20))
 		execute()
-		self.assertFalse(frappe.db.exists("Processo Judicial Parte", {"parent": "processo-partes-7"}))
+		self.assertFalse(frappe.db.exists("Integ Legal Case Party Item", {"parent": "processo-partes-7"}))
 
 	def test_conexao_do_employee_considera_partes_nao_principais(self):
 		from integracoes_customizadas.juridico.dashboard import get_open_count

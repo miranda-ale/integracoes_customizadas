@@ -93,7 +93,7 @@ ORCAMENTO_LOTE_SEGUNDOS = 20 * 60
 FILA_LOTE = "datajud"
 JOB_ID_LOTE = "datajud-sincronizacao-lote"
 
-# Tipos de erro reconhecidos (mesmas opções do Select em DataJud Settings e DataJud Sync Log).
+# Tipos de erro reconhecidos (mesmas opções do Select em Integ DataJud Settings e Integ DataJud Sync Log).
 ERRO_AUTENTICACAO = "Autenticação"
 ERRO_LIMITE = "Limite de Requisições"
 ERRO_NAO_ENCONTRADO = "Não Encontrado"
@@ -166,7 +166,7 @@ def _registrar_assunto(codigo, nome):
 
 
 def _chave_publica():
-	chave = frappe.get_single("DataJud Settings").get_password("api_key", raise_exception=False)
+	chave = frappe.get_single("Integ DataJud Settings").get_password("api_key", raise_exception=False)
 	if not chave:
 		raise DataJudError(_("A chave pública do DataJud ainda não foi configurada."))
 	return chave
@@ -208,7 +208,7 @@ class _ColetorErros:
 		for tipo_erro, grupo in self._grupos.items():
 			frappe.get_doc(
 				{
-					"doctype": "DataJud Sync Log",
+					"doctype": "Integ DataJud Sync Log",
 					"execucao": self.execucao,
 					"tipo_erro": tipo_erro,
 					"contagem": grupo["contagem"],
@@ -716,7 +716,7 @@ def _circuito_permite_execucao(config):
 	if not config.circuito_aberto:
 		return True
 	if config.circuito_tipo_falha == ERRO_AUTENTICACAO:
-		# Só a troca da chave reabre (ver DataJudSettings.validate); não insiste sozinho.
+		# Só a troca da chave reabre (ver IntegDataJudSettings.validate); não insiste sozinho.
 		return False
 	proxima = config.circuito_proxima_tentativa
 	return bool(proxima) and now_datetime() >= get_datetime(proxima)
@@ -813,7 +813,7 @@ def sincronizar_processos_acompanhados():
 	essa fila na bench — ver docs/datajud-log-quality.md), nunca na fila "long" usada por
 	tarefas interativas.
 	"""
-	config = frappe.get_single("DataJud Settings")
+	config = frappe.get_single("Integ DataJud Settings")
 	try:
 		chave = _chave_publica()
 	except DataJudError:

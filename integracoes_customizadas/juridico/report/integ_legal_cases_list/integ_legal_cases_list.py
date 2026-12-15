@@ -16,7 +16,7 @@ def montar_filtros(filters):
 	# Tipo e parte consideram qualquer linha da tabela de partes, não só a principal.
 	for field in ("tipo_parte", "parte"):
 		if filters.get(field):
-			query_filters.append(["Processo Judicial Parte", field, "=", filters[field]])
+			query_filters.append(["Integ Legal Case Party Item", field, "=", filters[field]])
 	for field in (
 		"polo_empresa",
 		"fase_processo",
@@ -106,7 +106,7 @@ def execute(filters=None):
 	for start in range(0, len(data), 500):
 		names = [row.name for row in data[start : start + 500]]
 		for item in frappe.get_all(
-			"Processo Judicial Parte",
+			"Integ Legal Case Party Item",
 			filters={"parent": ["in", names], "parenttype": "Processo Judicial", "principal": 0},
 			fields=["parent", "nome", "parte", "papel"],
 			order_by="idx asc",
