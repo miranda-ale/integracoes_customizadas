@@ -12,7 +12,7 @@ def montar_filtros(filters):
 	filters = frappe._dict(filters or {})
 	query_filters = []
 	if filters.get("company"):
-		query_filters.append(["Processo Judicial", "empresa", "=", filters.company])
+		query_filters.append(["Integ Legal Case", "empresa", "=", filters.company])
 	# Tipo e parte consideram qualquer linha da tabela de partes, não só a principal.
 	for field in ("tipo_parte", "parte"):
 		if filters.get(field):
@@ -31,20 +31,20 @@ def montar_filtros(filters):
 		"grau",
 	):
 		if filters.get(field):
-			query_filters.append(["Processo Judicial", field, "=", filters[field]])
+			query_filters.append(["Integ Legal Case", field, "=", filters[field]])
 
 	if filters.get("sem_vinculo"):
-		query_filters.append(["Processo Judicial", "parte_vinculada", "=", 0])
+		query_filters.append(["Integ Legal Case", "parte_vinculada", "=", 0])
 
 	if filters.get("numero_processo"):
-		query_filters.append(["Processo Judicial", "numero_processo", "like", f"%{filters.numero_processo}%"])
+		query_filters.append(["Integ Legal Case", "numero_processo", "like", f"%{filters.numero_processo}%"])
 	if filters.get("assunto"):
-		query_filters.append(["Processo Judicial Assunto", "assunto", "=", filters.assunto])
+		query_filters.append(["Integ Legal Case Subject Item", "assunto", "=", filters.assunto])
 	if filters.get("de"):
-		query_filters.append(["Processo Judicial", "data_ajuizamento", ">=", getdate(filters.de)])
+		query_filters.append(["Integ Legal Case", "data_ajuizamento", ">=", getdate(filters.de)])
 	if filters.get("ate"):
 		query_filters.append(
-			["Processo Judicial", "data_ajuizamento", "<", frappe.utils.add_days(getdate(filters.ate), 1)]
+			["Integ Legal Case", "data_ajuizamento", "<", frappe.utils.add_days(getdate(filters.ate), 1)]
 		)
 	if filters.get("de") and filters.get("ate") and getdate(filters.de) > getdate(filters.ate):
 		frappe.throw(_("A data inicial não pode ser posterior à data final."))
@@ -55,7 +55,7 @@ def listar_processos(filters, fields):
 	"""Lista os processos permitidos ao usuário, filtrados como na Relacao de Processos."""
 	# get_list aplica as permissões do DocType, inclusive ao filtrar pela tabela filha.
 	return frappe.get_list(
-		"Processo Judicial",
+		"Integ Legal Case",
 		fields=fields,
 		filters=montar_filtros(filters),
 		order_by="data_ajuizamento desc, name asc",
@@ -96,8 +96,8 @@ def execute(filters=None):
 	for start in range(0, len(data), 500):
 		names = [row.name for row in data[start : start + 500]]
 		for item in frappe.get_all(
-			"Processo Judicial Assunto",
-			filters={"parent": ["in", names], "parenttype": "Processo Judicial"},
+			"Integ Legal Case Subject Item",
+			filters={"parent": ["in", names], "parenttype": "Integ Legal Case"},
 			fields=["parent", "nome", "assunto"],
 			order_by="idx asc",
 		):
@@ -107,7 +107,7 @@ def execute(filters=None):
 		names = [row.name for row in data[start : start + 500]]
 		for item in frappe.get_all(
 			"Integ Legal Case Party Item",
-			filters={"parent": ["in", names], "parenttype": "Processo Judicial", "principal": 0},
+			filters={"parent": ["in", names], "parenttype": "Integ Legal Case", "principal": 0},
 			fields=["parent", "nome", "parte", "papel"],
 			order_by="idx asc",
 		):

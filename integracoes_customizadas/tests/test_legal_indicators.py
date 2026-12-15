@@ -44,5 +44,5 @@ class TestJuridicoIndicadores(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value("Workspace", setup.WORKSPACE, "modified"), antes)
 
 	def test_permissoes_processo_judicial_vem_do_json(self):
-		self.assertFalse(frappe.db.exists("Custom DocPerm", {"parent": "Processo Judicial"}))
-		self.assertFalse(frappe.db.exists("DocPerm", {"parent": "Processo Judicial", "role": "HR User"}))
+		self.assertFalse(frappe.db.exists("Custom DocPerm", {"parent": "Integ Legal Case"}))
+		self.assertFalse(frappe.db.exists("DocPerm", {"parent": "Integ Legal Case", "role": "HR User"}))

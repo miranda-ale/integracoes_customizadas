@@ -6,7 +6,7 @@
   "is_standard": 1,
   "is_public": 1,
   "chart_type": "Group By",
-  "document_type": "Processo Judicial",
+  "document_type": "Integ Legal Case",
   "group_by_based_on": "tribunal",
   "group_by_type": "Count",
   "filters_json": "[]",
@@ -16,5 +16,5 @@
   "type": "Bar",
   "y_axis": [],
   "creation": "2026-09-16 16:54:14.000000",
-  "modified": "2026-09-16 16:54:14.000000"
+  "modified": "2026-12-15 18:00:00.000000"
 }

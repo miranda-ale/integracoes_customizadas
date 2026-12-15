@@ -1,4 +1,4 @@
-frappe.listview_settings["Processo Judicial"] = {
+frappe.listview_settings["Integ Legal Case"] = {
 	onload(listview) {
 		const abrir_resultado = (resultado) => {
 			if (resultado.existente) {
@@ -6,12 +6,12 @@ frappe.listview_settings["Processo Judicial"] = {
 					message: __("Processo já cadastrado. Abrindo o registro existente."),
 					indicator: "blue",
 				});
-				frappe.set_route("Form", "Processo Judicial", resultado.name);
+				frappe.set_route("Form", "Integ Legal Case", resultado.name);
 				return;
 			}
 
-			frappe.model.with_doctype("Processo Judicial", () => {
-				const doc = frappe.model.get_new_doc("Processo Judicial");
+			frappe.model.with_doctype("Integ Legal Case", () => {
+				const doc = frappe.model.get_new_doc("Integ Legal Case");
 				for (const [fieldname, value] of Object.entries(resultado.doc)) {
 					if (fieldname === "assuntos" || fieldname === "movimentos") {
 						for (const linha of value || []) {

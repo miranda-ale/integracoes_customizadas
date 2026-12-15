@@ -155,11 +155,11 @@ def _registrar_assunto(codigo, nome):
 	"""Mantém o catálogo consultável usado pelas etiquetas de assuntos."""
 	identificador = _id_assunto(codigo, nome)
 	nome = nome or identificador
-	if frappe.db.exists("Assunto Judicial", identificador):
-		if frappe.db.get_value("Assunto Judicial", identificador, "nome") != nome:
-			frappe.db.set_value("Assunto Judicial", identificador, "nome", nome)
+	if frappe.db.exists("Integ Legal Subject", identificador):
+		if frappe.db.get_value("Integ Legal Subject", identificador, "nome") != nome:
+			frappe.db.set_value("Integ Legal Subject", identificador, "nome", nome)
 	else:
-		frappe.get_doc({"doctype": "Assunto Judicial", "codigo": identificador, "nome": nome}).insert(
+		frappe.get_doc({"doctype": "Integ Legal Subject", "codigo": identificador, "nome": nome}).insert(
 			ignore_permissions=True
 		)
 	return identificador
@@ -585,8 +585,8 @@ def _id_assunto(codigo, nome):
 
 
 def _espelhar_ocorrencia(identificador, fonte):
-	nome = frappe.db.exists("Processo Judicial", {"datajud_id": identificador})
-	doc = frappe.get_doc("Processo Judicial", nome) if nome else frappe.new_doc("Processo Judicial")
+	nome = frappe.db.exists("Integ Legal Case", {"datajud_id": identificador})
+	doc = frappe.get_doc("Integ Legal Case", nome) if nome else frappe.new_doc("Integ Legal Case")
 	_preencher_ocorrencia(doc, identificador, fonte)
 	doc.flags.from_datajud = True
 	if nome:
@@ -603,7 +603,7 @@ def acompanhar_processo(numero_processo: str, tribunal_alias: str):
 	ocorrencias = consultar_numero(numero, tribunal_alias)
 	resultados = []
 	for identificador, fonte in ocorrencias:
-		existente = frappe.db.exists("Processo Judicial", {"datajud_id": identificador})
+		existente = frappe.db.exists("Integ Legal Case", {"datajud_id": identificador})
 		if existente:
 			resultados.append({"name": existente, "existente": True})
 			continue
@@ -614,7 +614,7 @@ def acompanhar_processo(numero_processo: str, tribunal_alias: str):
 			expires_in_sec=24 * 60 * 60,
 		)
 		doc = _preencher_ocorrencia(
-			frappe.new_doc("Processo Judicial"), identificador, fonte, registrar_assuntos=False
+			frappe.new_doc("Integ Legal Case"), identificador, fonte, registrar_assuntos=False
 		)
 		doc.consulta_token = token
 		resultados.append({"doc": doc.as_dict(), "existente": False})
@@ -639,7 +639,7 @@ def _assinaturas_movimentos(doc):
 def buscar_andamentos(processo: str):
 	"""Consulta e atualiza somente a ocorrência aberta, mesmo se estiver encerrada."""
 	_check_user()
-	doc = frappe.get_doc("Processo Judicial", processo)
+	doc = frappe.get_doc("Integ Legal Case", processo)
 	doc.check_permission("write")
 	alias = _alias_do_tribunal(doc.tribunal)
 	if not alias:
@@ -650,7 +650,7 @@ def buscar_andamentos(processo: str):
 		frappe.throw(_("A ocorrência deste processo não foi encontrada no DataJud."))
 	anteriores = _assinaturas_movimentos(doc)
 	_espelhar_ocorrencia(doc.datajud_id, fonte)
-	atualizado = frappe.get_doc("Processo Judicial", processo)
+	atualizado = frappe.get_doc("Integ Legal Case", processo)
 	novos = sum((_assinaturas_movimentos(atualizado) - anteriores).values())
 	return {"novos_andamentos": novos, "total_andamentos": len(atualizado.movimentos)}
 
@@ -658,7 +658,7 @@ def buscar_andamentos(processo: str):
 def _ids_em_andamento(numero, alias):
 	"""Identifica as ocorrências ainda acompanhadas desse número e tribunal."""
 	processos = frappe.get_all(
-		"Processo Judicial",
+		"Integ Legal Case",
 		filters={"numero_processo": _numero_cnj_formatado(numero), "status_processo": "Em andamento"},
 		fields=["datajud_id", "tribunal"],
 	)
@@ -682,7 +682,7 @@ def atualizar_um_processo(numero, alias, *, chave=None, timeout=TIMEOUT, tentati
 			ativos = _ids_em_andamento(numero, alias)
 			if not ativos:
 				break
-			existente = frappe.db.exists("Processo Judicial", {"datajud_id": identificador})
+			existente = frappe.db.exists("Integ Legal Case", {"datajud_id": identificador})
 			if existente and identificador not in ativos:
 				continue
 			_espelhar_ocorrencia(identificador, fonte)
@@ -832,7 +832,7 @@ def sincronizar_processos_acompanhados():
 		return
 
 	processos = frappe.get_all(
-		"Processo Judicial",
+		"Integ Legal Case",
 		filters={"status_processo": "Em andamento"},
 		fields=["numero_processo", "tribunal"],
 	)

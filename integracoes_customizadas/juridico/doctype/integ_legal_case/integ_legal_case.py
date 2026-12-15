@@ -75,7 +75,7 @@ def _doctype_da_parte(tipo_parte: str | None) -> str | None:
 	return "Contact" if tipo_parte == "Terceiros" else tipo_parte
 
 
-class ProcessoJudicial(Document):
+class IntegLegalCase(Document):
 	def _definir_doctype_parte(self):
 		self.doctype_parte = _doctype_da_parte(self.tipo_parte)
 		# O Frappe valida os links (Dynamic Link) antes do validate, então as linhas precisam do doctype já aqui.
@@ -111,7 +111,7 @@ class ProcessoJudicial(Document):
 			)
 			if not consulta or consulta["usuario"] != frappe.session.user:
 				frappe.throw(_("A consulta ao DataJud expirou. Consulte o processo novamente."))
-			if frappe.db.exists("Processo Judicial", {"datajud_id": consulta["identificador"]}):
+			if frappe.db.exists("Integ Legal Case", {"datajud_id": consulta["identificador"]}):
 				frappe.throw(_("Este processo já foi cadastrado. Abra o registro existente."))
 			_preencher_ocorrencia(self, consulta["identificador"], consulta["fonte"])
 			self.consulta_token = None
@@ -154,7 +154,7 @@ class ProcessoJudicial(Document):
 		for campo in ("tipo_acao", "objeto", "pasta_interna"):
 			self.set(campo, (self.get(campo) or "").strip() or None)
 		if self.pasta_interna and frappe.db.exists(
-			"Processo Judicial",
+			"Integ Legal Case",
 			{"pasta_interna": self.pasta_interna, "empresa": self.empresa or "", "name": ["!=", self.name]},
 		):
 			frappe.throw(
