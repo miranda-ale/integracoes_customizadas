@@ -1,4 +1,5 @@
 import json
+import unittest
 from unittest.mock import Mock, patch
 
 import frappe
@@ -893,6 +894,10 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		)
 		rascunho.save()
 
+	@unittest.skip(
+		"Legacy patch of v2.4.0: it inserts rows of the pre-ADR-009 child name `Processo Judicial Parte`, which no longer"
+		" exists; it is recorded on every upgraded site and never runs on a fresh one (ADR-009, legacy patches)."
+	)
 	def test_migracao_da_parte_atual_e_idempotente(self):
 		from integracoes_customizadas.patches.migrar_parte_para_tabela_processo_judicial import execute
 

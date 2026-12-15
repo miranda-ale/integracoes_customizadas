@@ -72,6 +72,18 @@ class TestRenameLegalCaseChildrenAndDataJud(FrappeTestCase):
 		finally:
 			patch._exists_exactly = original
 
+	def test_leftover_table_under_the_new_name_stops_the_patch(self):
+		old, new = patch.RENAMES[0]
+		original = patch._exists_exactly
+		patch._exists_exactly = lambda name: name == old
+		try:
+			with self.assertRaises(frappe.ValidationError):
+				patch._check_not_both(old, new)  # the new table exists on a migrated site
+			patch._exists_exactly = lambda name: name == "DataJud Settings"
+			patch._check_not_both(*patch.SETTINGS)  # a Single has no table: no stop
+		finally:
+			patch._exists_exactly = original
+
 	def test_exact_check_is_accent_and_case_sensitive(self):
 		self.assertTrue(patch._exists_exactly(SETTINGS))
 		self.assertFalse(patch._exists_exactly(SETTINGS.lower()))

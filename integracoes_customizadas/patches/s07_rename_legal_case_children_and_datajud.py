@@ -35,7 +35,8 @@ The scheduler entries of the DataJud sync (`juridico.datajud.agendar_sincronizac
 
 Idempotent: a DocType is renamed only when the old name exists exactly (BINARY comparison: the table collation
 ignores accents and case) and the new one does not; when only the new one exists the step is skipped; when both exist
-the patch stops before any rename (a manual merge is needed). The follow-up steps only move rows that still carry an old
+the patch stops before any rename (a manual merge is needed); so it does when the old DocType exists and a table
+under the new name exists without its DocType (a leftover that would make `RENAME TABLE` fail halfway). The follow-up steps only move rows that still carry an old
 name.
 """
 
@@ -127,9 +128,18 @@ def _exists_exactly(name):
 
 
 def _check_not_both(old, new):
-	if _exists_exactly(old) and _exists_exactly(new):
+	if not _exists_exactly(old):
+		return
+	if _exists_exactly(new):
 		frappe.throw(
 			f"Both DocTypes {old!r} and {new!r} exist; merge them by hand before running this patch again."
+		)
+	# A leftover table under the new name (for example from a partial restore) would make RENAME TABLE fail halfway
+	# through the renames; stop before any of them instead. The Single has no table.
+	if new != SETTINGS[1] and frappe.db.table_exists(new, cached=False):
+		frappe.throw(
+			f"DocType {old!r} exists and a table for {new!r} exists without its DocType; drop or merge that table "
+			"by hand before running this patch again."
 		)
 
 
