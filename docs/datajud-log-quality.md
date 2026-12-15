@@ -43,7 +43,7 @@ with 56 lawsuits failing at the same time.
 - It opens after consecutive failures of the same type: 3 of `Autenticação` or 5 of `Limite de Requisições`/`Indisponível`
   (`LIMITE_FALHAS_CIRCUITO`). A failure of a different type restarts the count.
 - **Authentication**: does not retry by itself -- only changing the key in `Integ DataJud Settings` reopens the circuit
-  (`DataJudSettings.validate()` detects `has_value_changed("api_key")` and resets the circuit fields).
+  (`IntegDataJudSettings.validate()` detects `has_value_changed("api_key")` and resets the circuit fields).
 - **Rate limit / Unavailable**: reopens by itself with exponential backoff (`BACKOFF_INICIAL_MINUTOS = 15`, doubling
   on each failure up to `BACKOFF_MAXIMO_MINUTOS = 240`).
 - Opening or closing the circuit notifies the `System Manager` users by e-mail (`_notificar_administradores`).
