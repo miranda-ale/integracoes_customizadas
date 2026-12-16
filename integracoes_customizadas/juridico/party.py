@@ -32,7 +32,7 @@ def _employee_por_cpf(cpf: str, campo: str) -> str | None:
 @frappe.whitelist()
 def vincular_colaborador(processo: str) -> dict:
 	"""Procura o Employee pelo CPF da parte e vincula ao processo."""
-	doc = frappe.get_doc("Processo Judicial", processo)
+	doc = frappe.get_doc("Integ Legal Case", processo)
 	doc.check_permission("write")
 	if doc.parte:
 		return {"vinculado": False, "motivo": _("O processo já possui parte vinculada.")}
@@ -56,7 +56,7 @@ def vincular_em_lote() -> dict:
 	"""Reconcilia todos os processos sem vínculo cujo CPF corresponda a um único Employee."""
 	frappe.only_for(("Integ Legal User", "System Manager"))
 	pendentes = frappe.get_all(
-		"Processo Judicial",
+		"Integ Legal Case",
 		filters={"parte_vinculada": 0, "cpf_parte": ["is", "set"], "tipo_parte": ["in", ["Employee", ""]]},
 		pluck="name",
 	)

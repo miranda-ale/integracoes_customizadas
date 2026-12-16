@@ -63,7 +63,7 @@ frappe.query_reports["Integ Legal Cases List"] = {
 			fieldname: "assunto",
 			label: __("Assunto"),
 			fieldtype: "Link",
-			options: "Assunto Judicial",
+			options: "Integ Legal Subject",
 		},
 		{ fieldname: "tribunal", label: __("Tribunal"), fieldtype: "Data" },
 		{ fieldname: "numero_processo", label: __("Número do Processo"), fieldtype: "Data" },

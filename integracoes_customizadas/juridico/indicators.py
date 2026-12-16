@@ -3,7 +3,7 @@
 import frappe
 from frappe.utils import add_days, flt, getdate, today
 
-PROCESSO = "Processo Judicial"
+PROCESSO = "Integ Legal Case"
 PARECER = "CLM Legal Evaluation"
 DIAS_SEM_ATUALIZACAO = 90
 DIAS_NOVOS = 30
@@ -47,7 +47,7 @@ def _top_assuntos(company):
 			return []
 		filtros["parent"] = ["in", pais]
 	linhas = frappe.get_list(
-		"Processo Judicial Assunto",
+		"Integ Legal Case Subject Item",
 		parent_doctype=PROCESSO,
 		fields=["assunto", "COUNT(DISTINCT parent) AS total"],
 		filters=filtros,
@@ -57,7 +57,7 @@ def _top_assuntos(company):
 	)
 	nomes = dict(
 		frappe.get_all(
-			"Assunto Judicial",
+			"Integ Legal Subject",
 			filters={"name": ["in", [r.assunto for r in linhas]]},
 			fields=["name", "nome"],
 			as_list=True,

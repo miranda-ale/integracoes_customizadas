@@ -1,5 +1,5 @@
 from frappe.model.document import Document
 
 
-class AssuntoJudicial(Document):
+class IntegLegalSubject(Document):
 	pass

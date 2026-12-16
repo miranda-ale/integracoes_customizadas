@@ -28,16 +28,16 @@ ROLES_WORKSPACE = (
 def after_migrate():
 	ensure_indicadores_block()
 	ensure_juridico_workspace()
-	if not frappe.db.exists("DocType", "Processo Judicial"):
+	if not frappe.db.exists("DocType", "Integ Legal Case"):
 		return
-	if frappe.db.has_column("Processo Judicial", "status_processo"):
+	if frappe.db.has_column("Integ Legal Case", "status_processo"):
 		for name in frappe.get_all(
-			"Processo Judicial", filters={"status_processo": ["is", "not set"]}, pluck="name"
+			"Integ Legal Case", filters={"status_processo": ["is", "not set"]}, pluck="name"
 		):
 			frappe.db.set_value(
-				"Processo Judicial", name, "status_processo", "Em andamento", update_modified=False
+				"Integ Legal Case", name, "status_processo", "Em andamento", update_modified=False
 			)
-	if frappe.db.has_column("Processo Judicial", "nome_parte"):
+	if frappe.db.has_column("Integ Legal Case", "nome_parte"):
 		campos = {
 			"Employee": "employee_name",
 			"Customer": "customer_name",
@@ -45,7 +45,7 @@ def after_migrate():
 			"Terceiros": "full_name",
 		}
 		for row in frappe.get_all(
-			"Processo Judicial",
+			"Integ Legal Case",
 			filters={"parte": ["is", "set"], "nome_parte": ["is", "not set"]},
 			fields=["name", "tipo_parte", "parte"],
 		):
@@ -54,18 +54,18 @@ def after_migrate():
 				nome = frappe.db.get_value(doctype, row.parte, campos[row.tipo_parte])
 				if nome:
 					frappe.db.set_value(
-						"Processo Judicial", row.name, "nome_parte", nome, update_modified=False
+						"Integ Legal Case", row.name, "nome_parte", nome, update_modified=False
 					)
-	if frappe.db.has_column("Processo Judicial", "doctype_parte"):
-		for row in frappe.get_all("Processo Judicial", fields=["name", "tipo_parte", "doctype_parte"]):
+	if frappe.db.has_column("Integ Legal Case", "doctype_parte"):
+		for row in frappe.get_all("Integ Legal Case", fields=["name", "tipo_parte", "doctype_parte"]):
 			doctype = "Contact" if row.tipo_parte == "Terceiros" else row.tipo_parte
 			if row.doctype_parte != doctype:
 				frappe.db.set_value(
-					"Processo Judicial", row.name, "doctype_parte", doctype, update_modified=False
+					"Integ Legal Case", row.name, "doctype_parte", doctype, update_modified=False
 				)
-	if frappe.db.has_column("Processo Judicial Movimento", "descricao"):
+	if frappe.db.has_column("Integ Legal Case Movement Item", "descricao"):
 		for row in frappe.get_all(
-			"Processo Judicial Movimento",
+			"Integ Legal Case Movement Item",
 			fields=["name", "nome", "descricao", "complementos_tabelados"],
 		):
 			try:
@@ -75,9 +75,9 @@ def after_migrate():
 			descricao = _descricao_movimento({"nome": row.nome, "complementosTabelados": complementos})
 			if row.descricao != descricao:
 				frappe.db.set_value(
-					"Processo Judicial Movimento", row.name, "descricao", descricao, update_modified=False
+					"Integ Legal Case Movement Item", row.name, "descricao", descricao, update_modified=False
 				)
-	frappe.clear_cache(doctype="Processo Judicial")
+	frappe.clear_cache(doctype="Integ Legal Case")
 
 
 def _style_do_bloco() -> str:

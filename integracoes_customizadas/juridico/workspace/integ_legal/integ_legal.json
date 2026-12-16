@@ -44,7 +44,7 @@
       "is_query_report": 0,
       "label": "Processo Judicial",
       "link_count": 0,
-      "link_to": "Processo Judicial",
+      "link_to": "Integ Legal Case",
       "link_type": "DocType",
       "onboard": 1,
       "type": "Link"
@@ -54,7 +54,7 @@
       "is_query_report": 0,
       "label": "Assuntos Judiciais",
       "link_count": 0,
-      "link_to": "Assunto Judicial",
+      "link_to": "Integ Legal Subject",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -136,7 +136,7 @@
       "type": "Link"
     }
   ],
-  "modified": "2026-12-15 12:00:00.000000",
+  "modified": "2026-12-15 18:00:00.000000",
   "modified_by": "Administrator",
   "module": "Juridico",
   "name": "Integ Legal",
@@ -163,7 +163,7 @@
   "shortcuts": [
     {
       "label": "Processo Judicial",
-      "link_to": "Processo Judicial",
+      "link_to": "Integ Legal Case",
       "type": "DocType",
       "color": "Orange",
       "doc_view": "List"

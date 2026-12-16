@@ -6,7 +6,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from integracoes_customizadas.juridico import datajud
-from integracoes_customizadas.juridico.doctype.processo_judicial.processo_judicial import _datajud_datetime
+from integracoes_customizadas.juridico.doctype.integ_legal_case.integ_legal_case import _datajud_datetime
 
 NUMERO = "00008323520184013202"
 IDENTIFICADOR = f"TRF1_436_JE_16403_{NUMERO}"
@@ -39,7 +39,7 @@ def _fonte(identificador=IDENTIFICADOR, numero=NUMERO):
 	}
 
 
-class TestProcessoJudicialDataJud(FrappeTestCase):
+class TestIntegLegalCaseDataJud(FrappeTestCase):
 	def setUp(self):
 		# sincronizar_processos_acompanhados saves Integ DataJud Settings, where api_key is mandatory.
 		settings = frappe.get_single("Integ DataJud Settings")
@@ -70,7 +70,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			}
 		]
 		datajud._espelhar_ocorrencia(IDENTIFICADOR, fonte)
-		doc = frappe.get_doc("Processo Judicial", IDENTIFICADOR)
+		doc = frappe.get_doc("Integ Legal Case", IDENTIFICADOR)
 		self.assertEqual(
 			[row.descricao for row in doc.movimentos],
 			["Audiência de Instrução Designada", "Distribuição por sorteio"],
@@ -89,7 +89,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 	def test_terceiros_usam_contatos_e_pacientes(self):
 		contato = frappe.get_doc({"doctype": "Contact", "first_name": "Paciente Jurídico"}).insert()
 		datajud._espelhar_ocorrencia(IDENTIFICADOR, _fonte())
-		doc = frappe.get_doc("Processo Judicial", IDENTIFICADOR)
+		doc = frappe.get_doc("Integ Legal Case", IDENTIFICADOR)
 		doc.tipo_parte = "Terceiros"
 		doc.parte = contato.name
 		doc.save()
@@ -98,7 +98,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		self.assertEqual(doc.nome_parte, "PACIENTE JURIDICO")
 		self.assertIn(
 			"Cadastre pacientes em Contatos",
-			frappe.get_meta("Processo Judicial").get_field("tipo_parte").description,
+			frappe.get_meta("Integ Legal Case").get_field("tipo_parte").description,
 		)
 
 	def test_endpoint_aliases_and_pagination_filter_exact_number(self):
@@ -153,13 +153,13 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		identificador = f"TRF1_436_JE_16403_{NUMERO}"
 		fonte = _fonte(identificador)
 		datajud._espelhar_ocorrencia(identificador, fonte)
-		doc = frappe.get_doc("Processo Judicial", identificador)
+		doc = frappe.get_doc("Integ Legal Case", identificador)
 		self.assertEqual(doc.numero_processo, "0000832-35.2018.4.01.3202")
 		self.assertEqual(doc.classe_codigo, 436)
 		self.assertEqual(doc.data_ajuizamento_original, fonte["dataAjuizamento"])
 		self.assertEqual(len(doc.assuntos), 1)
 		self.assertEqual(doc.assuntos[0].assunto, "6177")
-		self.assertEqual(frappe.db.get_value("Assunto Judicial", "6177", "nome"), "Concessão")
+		self.assertEqual(frappe.db.get_value("Integ Legal Subject", "6177", "nome"), "Concessão")
 		self.assertEqual(len(doc.movimentos), 1)
 		self.assertEqual(doc.movimentos[0].orgao_julgador_codigo, "16403")
 		self.assertEqual(json.loads(doc.movimentos[0].complementos_tabelados)[0]["codigo"], 2)
@@ -169,7 +169,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		doc.reload()
 		self.assertEqual(doc.classe_nome, "Classe atualizada")
 		self.assertFalse(doc.movimentos)
-		self.assertEqual(frappe.db.count("Processo Judicial", {"datajud_id": identificador}), 1)
+		self.assertEqual(frappe.db.count("Integ Legal Case", {"datajud_id": identificador}), 1)
 
 	def test_consulta_prepara_rascunhos_sem_gravar_processos(self):
 		fonte_um = _fonte("primeira-ocorrencia")
@@ -197,9 +197,9 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		self.assertEqual(
 			[item["doc"]["datajud_id"] for item in resultados], ["primeira-ocorrencia", "segunda-ocorrencia"]
 		)
-		self.assertFalse(frappe.db.exists("Processo Judicial", {"datajud_id": "primeira-ocorrencia"}))
-		self.assertFalse(frappe.db.exists("Assunto Judicial", "99393939"))
-		self.assertFalse(frappe.db.exists("Assunto Judicial", "99393938"))
+		self.assertFalse(frappe.db.exists("Integ Legal Case", {"datajud_id": "primeira-ocorrencia"}))
+		self.assertFalse(frappe.db.exists("Integ Legal Subject", "99393939"))
+		self.assertFalse(frappe.db.exists("Integ Legal Subject", "99393938"))
 		doc = frappe.get_doc(json.loads(frappe.as_json(resultados[0]["doc"])))
 		doc.numero_processo = "alterado-no-cliente"
 		doc.risco = "Baixo"
@@ -207,8 +207,8 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		self.assertEqual(doc.datajud_id, "primeira-ocorrencia")
 		self.assertEqual(doc.numero_processo, datajud._numero_cnj_formatado(NUMERO))
 		self.assertEqual(doc.risco, "Baixo")
-		self.assertTrue(frappe.db.exists("Assunto Judicial", "99393939"))
-		self.assertTrue(frappe.db.exists("Assunto Judicial", "99393938"))
+		self.assertTrue(frappe.db.exists("Integ Legal Subject", "99393939"))
+		self.assertTrue(frappe.db.exists("Integ Legal Subject", "99393938"))
 		with (
 			patch.object(
 				datajud,
@@ -235,9 +235,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		):
 			self.assertEqual(datajud.acompanhar_processo("1" * 20, "trf1"), [])
 		self.assertEqual(
-			frappe.db.count(
-				"Processo Judicial", {"numero_processo": datajud._numero_cnj_formatado("1" * 20)}
-			),
+			frappe.db.count("Integ Legal Case", {"numero_processo": datajud._numero_cnj_formatado("1" * 20)}),
 			0,
 		)
 
@@ -262,7 +260,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			frappe.set_user(usuario_original)
 
 	def test_permissions_and_manual_write_blocked(self):
-		meta = frappe.get_meta("Processo Judicial")
+		meta = frappe.get_meta("Integ Legal Case")
 		self.assertTrue(meta.get_field("nome_parte").in_list_view)
 		self.assertFalse(meta.get_field("situacao_cadastro").in_list_view)
 		self.assertEqual(
@@ -291,26 +289,26 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			)
 		with patch("frappe.get_roles", return_value=["Integ Legal User"]):
 			self.assertTrue(
-				frappe.has_permission("Processo Judicial", "read", user="juridico-datajud@example.com")
+				frappe.has_permission("Integ Legal Case", "read", user="juridico-datajud@example.com")
 			)
 			self.assertTrue(
-				frappe.has_permission("Processo Judicial", "write", user="juridico-datajud@example.com")
+				frappe.has_permission("Integ Legal Case", "write", user="juridico-datajud@example.com")
 			)
 		with patch("frappe.get_roles", return_value=["System Manager"]):
 			self.assertTrue(
-				frappe.has_permission("Processo Judicial", "read", user="gestor-datajud@example.com")
+				frappe.has_permission("Integ Legal Case", "read", user="gestor-datajud@example.com")
 			)
 			self.assertTrue(
-				frappe.has_permission("Processo Judicial", "write", user="gestor-datajud@example.com")
+				frappe.has_permission("Integ Legal Case", "write", user="gestor-datajud@example.com")
 			)
-		doc = frappe.new_doc("Processo Judicial")
+		doc = frappe.new_doc("Integ Legal Case")
 		doc.datajud_id = IDENTIFICADOR
 		with self.assertRaises(frappe.ValidationError):
 			doc.validate()
 
 	def test_cadastro_preservado_na_atualizacao_e_campos_datajud_protegidos(self):
 		datajud._espelhar_ocorrencia(IDENTIFICADOR, _fonte())
-		doc = frappe.get_doc("Processo Judicial", IDENTIFICADOR)
+		doc = frappe.get_doc("Integ Legal Case", IDENTIFICADOR)
 		self.assertEqual(doc.situacao_cadastro, "Rascunho")
 		doc.empresa = frappe.get_all("Company", pluck="name", limit=1)[0]
 		doc.valor_causa = 1500
@@ -336,7 +334,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 
 	def test_salvar_formulario_com_datas_serializadas_preserva_dados_datajud(self):
 		datajud._espelhar_ocorrencia(IDENTIFICADOR, _fonte())
-		doc = frappe.get_doc("Processo Judicial", IDENTIFICADOR)
+		doc = frappe.get_doc("Integ Legal Case", IDENTIFICADOR)
 		doc = frappe.get_doc(json.loads(frappe.as_json(doc.as_dict())))
 		doc.risco = "Baixo"
 		doc.save()
@@ -350,29 +348,33 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 	def test_assuntos_na_primeira_aba_com_multiselect_e_migracao(self):
 		from integracoes_customizadas.patches.backfill_assuntos_judiciais import execute
 
-		meta = frappe.get_meta("Processo Judicial")
+		meta = frappe.get_meta("Integ Legal Case")
 		self.assertEqual(meta.get_field("assuntos").fieldtype, "Table MultiSelect")
 		ordem = [field.fieldname for field in meta.fields]
 		self.assertLess(ordem.index("assuntos"), ordem.index("aba_movimentos"))
 		self.assertEqual(
-			frappe.get_meta("Processo Judicial Assunto").get_field("assunto").options, "Assunto Judicial"
+			frappe.get_meta("Integ Legal Case Subject Item").get_field("assunto").options,
+			"Integ Legal Subject",
 		)
 		datajud._espelhar_ocorrencia(IDENTIFICADOR, _fonte())
-		linha = frappe.get_doc("Processo Judicial", IDENTIFICADOR).assuntos[0]
-		frappe.db.set_value("Processo Judicial Assunto", linha.name, "assunto", None)
+		linha = frappe.get_doc("Integ Legal Case", IDENTIFICADOR).assuntos[0]
+		self.assertEqual(linha.assunto, "6177")  # the DataJud mirror fills the subject link
+		frappe.db.set_value("Integ Legal Case Subject Item", linha.name, "assunto", None)
+		# The legacy backfill reads the pre-ADR-010 child name, so it is a no-op now (recorded on every upgraded
+		# site, never run on a fresh one; s08 stops when it is not recorded).
 		execute()
-		self.assertEqual(frappe.db.get_value("Processo Judicial Assunto", linha.name, "assunto"), "6177")
+		self.assertIsNone(frappe.db.get_value("Integ Legal Case Subject Item", linha.name, "assunto"))
 
 	def test_movimentos_mais_recentes_primeiro_e_campos_ocultos(self):
 		fonte = _fonte()
 		fonte["movimentos"].append({"codigo": 27, "nome": "Decisão", "dataHora": "2024-01-30T14:06:24.000Z"})
 		datajud._espelhar_ocorrencia(IDENTIFICADOR, fonte)
-		doc = frappe.get_doc("Processo Judicial", IDENTIFICADOR)
+		doc = frappe.get_doc("Integ Legal Case", IDENTIFICADOR)
 		self.assertEqual([m.codigo for m in doc.movimentos], [27, 26])
-		meta = frappe.get_meta("Processo Judicial")
+		meta = frappe.get_meta("Integ Legal Case")
 		self.assertTrue(meta.get_field("data_ajuizamento_original").hidden)
 		self.assertTrue(meta.get_field("classe_codigo").hidden)
-		movimento_meta = frappe.get_meta("Processo Judicial Movimento")
+		movimento_meta = frappe.get_meta("Integ Legal Case Movement Item")
 		self.assertTrue(movimento_meta.get_field("data_hora_original").hidden)
 		self.assertTrue(movimento_meta.get_field("data_hora").in_list_view)
 
@@ -403,14 +405,14 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			# Os indicadores vêm do Custom HTML Block (juridico.setup), não de Number Cards no workspace.
 			self.assertEqual(len(workspace.get_number_cards()), 0)
 			self.assertTrue(
-				{"Processo Judicial", "Integ DataJud Settings", "Integ Legal Cases"}.issubset(
+				{"Integ Legal Case", "Integ DataJud Settings", "Integ Legal Cases"}.issubset(
 					{item["link_to"] for item in workspace.get_shortcuts()}
 				)
 			)
 			caixas = {card["label"]: card["links"] for card in workspace.get_links()}
 			self.assertTrue({"Ética", "Judicial", "Configurações"}.issubset(caixas))
 			self.assertEqual(caixas["Ética"][0]["link_to"], "Canal de Denuncias")
-			self.assertEqual(caixas["Judicial"][0]["link_to"], "Processo Judicial")
+			self.assertEqual(caixas["Judicial"][0]["link_to"], "Integ Legal Case")
 			self.assertEqual(caixas["Configurações"][0]["label"], "Configurações de Processos Judiciais")
 			self.assertEqual(caixas["Configurações"][0]["link_to"], "Integ DataJud Settings")
 			self.assertIn(
@@ -418,7 +420,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			)
 			self.assertEqual(len(get_permitted_cards("Integ Legal Cases")), 3)
 			self.assertEqual(len(get_permitted_charts("Integ Legal Cases")), 6)
-			self.assertTrue(frappe.has_permission("Processo Judicial", "read"))
+			self.assertTrue(frappe.has_permission("Integ Legal Case", "read"))
 			frappe.get_single("Integ DataJud Settings").validate()
 		finally:
 			frappe.set_user(usuario_original)
@@ -445,7 +447,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			# Os indicadores vêm do Custom HTML Block (juridico.setup), não de Number Cards no workspace.
 			self.assertEqual(len(workspace.get_number_cards()), 0)
 			atalhos = {item["link_to"] for item in workspace.get_shortcuts()}
-			self.assertIn("Processo Judicial", atalhos)
+			self.assertIn("Integ Legal Case", atalhos)
 			self.assertIn("Integ Legal Cases", atalhos)
 			self.assertNotIn("Integ DataJud Settings", atalhos)
 			caixas = {card["label"] for card in workspace.get_links()}
@@ -493,14 +495,14 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 
 		identificador = "status-manual"
 		numero = "7" * 20
-		meta = frappe.get_meta("Processo Judicial")
+		meta = frappe.get_meta("Integ Legal Case")
 		campo = meta.get_field("status_processo")
 		self.assertEqual(campo.default, "Em andamento")
 		self.assertEqual(campo.options, "Em andamento\nEncerrado")
 		self.assertTrue(campo.in_list_view)
 		self.assertTrue(campo.in_standard_filter)
 		datajud._espelhar_ocorrencia(identificador, _fonte(identificador, numero))
-		doc = frappe.get_doc("Processo Judicial", identificador)
+		doc = frappe.get_doc("Integ Legal Case", identificador)
 		self.assertEqual(doc.status_processo, "Em andamento")
 		doc.status_processo = "Encerrado"
 		doc.save()
@@ -514,17 +516,17 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 				datajud.acompanhar_processo(numero, "trf1"), [{"name": identificador, "existente": True}]
 			)
 		self.assertEqual(
-			frappe.db.get_value("Processo Judicial", identificador, "status_processo"), "Encerrado"
+			frappe.db.get_value("Integ Legal Case", identificador, "status_processo"), "Encerrado"
 		)
 		doc.status_processo = "Em andamento"
 		doc.save()
 		self.assertEqual(
-			frappe.db.get_value("Processo Judicial", identificador, "status_processo"), "Em andamento"
+			frappe.db.get_value("Integ Legal Case", identificador, "status_processo"), "Em andamento"
 		)
-		frappe.db.set_value("Processo Judicial", identificador, "status_processo", None)
+		frappe.db.set_value("Integ Legal Case", identificador, "status_processo", None)
 		after_migrate()
 		self.assertEqual(
-			frappe.db.get_value("Processo Judicial", identificador, "status_processo"), "Em andamento"
+			frappe.db.get_value("Integ Legal Case", identificador, "status_processo"), "Em andamento"
 		)
 
 	def test_agendamento_ignora_pares_encerrados(self):
@@ -538,7 +540,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		fonte_outro["tribunal"] = "TRE-AC"
 		datajud._espelhar_ocorrencia("agendamento-encerrado-outro-par", fonte_outro)
 		for nome in ("agendamento-encerrado-mesmo-par", "agendamento-encerrado-outro-par"):
-			frappe.db.set_value("Processo Judicial", nome, "status_processo", "Encerrado")
+			frappe.db.set_value("Integ Legal Case", nome, "status_processo", "Encerrado")
 		with (
 			patch.object(datajud, "_chave_publica", return_value="chave"),
 			patch.object(datajud, "_verificar_saude", return_value=(True, None)),
@@ -555,7 +557,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		numero = "4" * 20
 		identificador = "trabalho-encerrado"
 		datajud._espelhar_ocorrencia(identificador, _fonte(identificador, numero))
-		frappe.db.set_value("Processo Judicial", identificador, "status_processo", "Encerrado")
+		frappe.db.set_value("Integ Legal Case", identificador, "status_processo", "Encerrado")
 		with patch.object(datajud, "consultar_numero") as consultar:
 			datajud.atualizar_um_processo(numero, "trf1")
 		consultar.assert_not_called()
@@ -564,7 +566,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		numero = "5" * 20
 		datajud._espelhar_ocorrencia("misto-ativo", _fonte("misto-ativo", numero))
 		datajud._espelhar_ocorrencia("misto-encerrado", _fonte("misto-encerrado", numero))
-		frappe.db.set_value("Processo Judicial", "misto-encerrado", "status_processo", "Encerrado")
+		frappe.db.set_value("Integ Legal Case", "misto-encerrado", "status_processo", "Encerrado")
 		fonte_ativa = _fonte("misto-ativo", numero)
 		fonte_ativa["classe"]["nome"] = "Classe atualizada"
 		fonte_encerrada = _fonte("misto-encerrado", numero)
@@ -580,13 +582,13 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		):
 			datajud.atualizar_um_processo(numero, "trf1")
 		self.assertEqual(
-			frappe.db.get_value("Processo Judicial", "misto-encerrado", "classe_nome"),
+			frappe.db.get_value("Integ Legal Case", "misto-encerrado", "classe_nome"),
 			"Procedimento do Juizado",
 		)
 		self.assertEqual(
-			frappe.db.get_value("Processo Judicial", "misto-ativo", "classe_nome"), "Classe atualizada"
+			frappe.db.get_value("Integ Legal Case", "misto-ativo", "classe_nome"), "Classe atualizada"
 		)
-		self.assertTrue(frappe.db.exists("Processo Judicial", "misto-novo"))
+		self.assertTrue(frappe.db.exists("Integ Legal Case", "misto-novo"))
 
 	def test_encerramento_durante_consulta_impede_atualizacao(self):
 		numero = "6" * 20
@@ -596,7 +598,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		fonte["classe"]["nome"] = "Não deve ser gravada"
 
 		def consultar(*args):
-			frappe.db.set_value("Processo Judicial", identificador, "status_processo", "Encerrado")
+			frappe.db.set_value("Integ Legal Case", identificador, "status_processo", "Encerrado")
 			return [
 				(identificador, fonte),
 				("novo-durante-consulta", _fonte("novo-durante-consulta", numero)),
@@ -605,9 +607,9 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		with patch.object(datajud, "consultar_numero", side_effect=consultar):
 			datajud.atualizar_um_processo(numero, "trf1")
 		self.assertEqual(
-			frappe.db.get_value("Processo Judicial", identificador, "classe_nome"), "Procedimento do Juizado"
+			frappe.db.get_value("Integ Legal Case", identificador, "classe_nome"), "Procedimento do Juizado"
 		)
-		self.assertFalse(frappe.db.exists("Processo Judicial", "novo-durante-consulta"))
+		self.assertFalse(frappe.db.exists("Integ Legal Case", "novo-durante-consulta"))
 
 	def test_busca_manual_atualiza_apenas_ocorrencia_aberta_inclusive_encerrada(self):
 		numero = "8" * 20
@@ -615,7 +617,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		outro = "busca-manual-outro"
 		datajud._espelhar_ocorrencia(identificador, _fonte(identificador, numero))
 		datajud._espelhar_ocorrencia(outro, _fonte(outro, numero))
-		frappe.db.set_value("Processo Judicial", identificador, "status_processo", "Encerrado")
+		frappe.db.set_value("Integ Legal Case", identificador, "status_processo", "Encerrado")
 		fonte = _fonte(identificador, numero)
 		fonte["movimentos"].append(
 			{"codigo": 51, "nome": "Conclusão", "dataHora": "2023-07-22T10:00:00.000Z"}
@@ -631,10 +633,10 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		):
 			resultado = datajud.buscar_andamentos(identificador)
 		self.assertEqual(resultado, {"novos_andamentos": 1, "total_andamentos": 2})
-		doc = frappe.get_doc("Processo Judicial", identificador)
+		doc = frappe.get_doc("Integ Legal Case", identificador)
 		self.assertEqual(doc.status_processo, "Encerrado")
 		self.assertEqual(doc.classe_nome, "Classe atualizada")
-		self.assertEqual(len(frappe.get_doc("Processo Judicial", outro).movimentos), 1)
+		self.assertEqual(len(frappe.get_doc("Integ Legal Case", outro).movimentos), 1)
 		with patch.object(datajud, "consultar_numero", return_value=[(identificador, fonte)]):
 			self.assertEqual(datajud.buscar_andamentos(identificador)["novos_andamentos"], 0)
 
@@ -645,7 +647,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		with patch.object(datajud, "consultar_numero", return_value=[]):
 			with self.assertRaises(frappe.ValidationError):
 				datajud.buscar_andamentos(identificador)
-		self.assertEqual(len(frappe.get_doc("Processo Judicial", identificador).movimentos), 1)
+		self.assertEqual(len(frappe.get_doc("Integ Legal Case", identificador).movimentos), 1)
 
 	def test_conexoes_das_partes_filtram_o_tipo_correto(self):
 		from frappe.desk.notifications import get_dynamic_link_filters
@@ -654,11 +656,11 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			with self.subTest(tipo_parte=tipo_parte):
 				dados = frappe.get_meta(tipo_parte).get_dashboard_data()
 				self.assertIn(
-					"Processo Judicial", [item for grupo in dados.transactions for item in grupo["items"]]
+					"Integ Legal Case", [item for grupo in dados.transactions for item in grupo["items"]]
 				)
-				self.assertEqual(dados.non_standard_fieldnames["Processo Judicial"], "parte")
+				self.assertEqual(dados.non_standard_fieldnames["Integ Legal Case"], "parte")
 				self.assertEqual(
-					get_dynamic_link_filters("Processo Judicial", dados, "parte"), {"tipo_parte": tipo_parte}
+					get_dynamic_link_filters("Integ Legal Case", dados, "parte"), {"tipo_parte": tipo_parte}
 				)
 
 	def test_conexao_do_colaborador_localiza_seus_processos(self):
@@ -678,12 +680,12 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		).insert(ignore_mandatory=True)
 		identificador = "processo-colaborador-conexao"
 		datajud._espelhar_ocorrencia(identificador, _fonte(identificador, "3" * 20))
-		processo = frappe.get_doc("Processo Judicial", identificador)
+		processo = frappe.get_doc("Integ Legal Case", identificador)
 		processo.tipo_parte = "Employee"
 		processo.parte = colaborador.name
 		processo.save()
 		conexoes = get_open_count("Employee", colaborador.name)["count"]["external_links_found"]
-		self.assertIn({"doctype": "Processo Judicial", "count": 1, "open_count": 0}, conexoes)
+		self.assertIn({"doctype": "Integ Legal Case", "count": 1, "open_count": 0}, conexoes)
 
 	def test_processo_relacionado_aparece_nas_conexoes_e_resiste_ao_datajud(self):
 		from frappe.desk.notifications import get_open_count
@@ -692,7 +694,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		destino = "processo-relacionado-destino"
 		datajud._espelhar_ocorrencia(origem, _fonte(origem, "1" * 20))
 		datajud._espelhar_ocorrencia(destino, _fonte(destino, "2" * 20))
-		doc = frappe.get_doc("Processo Judicial", origem)
+		doc = frappe.get_doc("Integ Legal Case", origem)
 		doc.processo_relacionado = origem
 		with self.assertRaises(frappe.ValidationError):
 			doc.save()
@@ -700,18 +702,18 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		doc.processo_relacionado = destino
 		doc.save()
 		datajud._espelhar_ocorrencia(origem, _fonte(origem, "1" * 20))
-		self.assertEqual(frappe.db.get_value("Processo Judicial", origem, "processo_relacionado"), destino)
-		meta = frappe.get_meta("Processo Judicial")
+		self.assertEqual(frappe.db.get_value("Integ Legal Case", origem, "processo_relacionado"), destino)
+		meta = frappe.get_meta("Integ Legal Case")
 		self.assertTrue(meta.get_field("aba_conexoes").show_dashboard)
-		self.assertEqual(meta.get_field("processo_relacionado").options, "Processo Judicial")
+		self.assertEqual(meta.get_field("processo_relacionado").options, "Integ Legal Case")
 		campos = [campo.fieldname for campo in meta.fields]
 		self.assertGreater(campos.index("processo_relacionado"), campos.index("aba_conexoes"))
-		conexoes = get_open_count("Processo Judicial", destino)["count"]["external_links_found"]
-		self.assertIn({"doctype": "Processo Judicial", "count": 1, "open_count": 0}, conexoes)
+		conexoes = get_open_count("Integ Legal Case", destino)["count"]["external_links_found"]
+		self.assertIn({"doctype": "Integ Legal Case", "count": 1, "open_count": 0}, conexoes)
 
 	def _processo_sem_cadastro(self, identificador, **valores):
 		datajud._espelhar_ocorrencia(identificador, _fonte(identificador, "9" * 20))
-		processo = frappe.get_doc("Processo Judicial", identificador)
+		processo = frappe.get_doc("Integ Legal Case", identificador)
 		processo.update(
 			{
 				"tipo_parte": "Employee",
@@ -728,7 +730,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			processo.save()
 
-		processo.modified = frappe.db.get_value("Processo Judicial", processo.name, "modified")
+		processo.modified = frappe.db.get_value("Integ Legal Case", processo.name, "modified")
 		processo.nome_parte = "  Maria Ex-Colaboradora "
 		processo.cpf_parte = "529.982.247-25"
 		processo.data_admissao = "2020-01-01"
@@ -745,7 +747,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		)
 		with self.assertRaises(frappe.ValidationError):
 			processo.save()
-		processo.modified = frappe.db.get_value("Processo Judicial", processo.name, "modified")
+		processo.modified = frappe.db.get_value("Integ Legal Case", processo.name, "modified")
 		processo.cpf_parte = "52998224725"
 		processo.data_admissao = "2022-01-01"
 		processo.data_demissao = "2021-01-01"
@@ -782,14 +784,14 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 
 	def test_importacao_em_massa_dispensa_consulta_datajud(self):
 		doc = frappe.get_doc(
-			{"doctype": "Processo Judicial", "datajud_id": "importado-1", "numero_processo": "5" * 20}
+			{"doctype": "Integ Legal Case", "datajud_id": "importado-1", "numero_processo": "5" * 20}
 		)
 		frappe.flags.in_import = True
 		try:
 			doc.insert()
 		finally:
 			frappe.flags.in_import = False
-		self.assertTrue(frappe.db.exists("Processo Judicial", "importado-1"))
+		self.assertTrue(frappe.db.exists("Integ Legal Case", "importado-1"))
 
 	def _employee(self, nome, cpf=None):
 		return frappe.get_doc(
@@ -807,7 +809,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		).insert(ignore_mandatory=True)
 
 	def _atualizar_modified(self, processo):
-		processo.modified = frappe.db.get_value("Processo Judicial", processo.name, "modified")
+		processo.modified = frappe.db.get_value("Integ Legal Case", processo.name, "modified")
 
 	def test_principal_e_espelhada_nos_campos_de_topo(self):
 		processo = self._processo_sem_cadastro("processo-partes-1")
@@ -903,7 +905,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 
 		datajud._espelhar_ocorrencia("processo-partes-6", _fonte("processo-partes-6", "7" * 20))
 		frappe.db.set_value(
-			"Processo Judicial",
+			"Integ Legal Case",
 			"processo-partes-6",
 			{
 				"tipo_parte": "Employee",
@@ -952,7 +954,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		self.assertEqual(processo.parte, titular.name)
 		for employee in (titular, colaborador):
 			externos = get_open_count("Employee", employee.name)["count"]["external_links_found"]
-			self.assertIn({"doctype": "Processo Judicial", "count": 1, "open_count": 0}, externos)
+			self.assertIn({"doctype": "Integ Legal Case", "count": 1, "open_count": 0}, externos)
 
 	def test_vincular_colaborador_atualiza_a_linha_principal(self):
 		from integracoes_customizadas.juridico.party import vincular_colaborador
@@ -1033,7 +1035,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		segundo.save()
 		_, dados = execute({"natureza": "Trabalhista", "responsavel_interno": "Administrator"})
 		self.assertEqual([linha.name for linha in dados], ["processo-class-1"])
-		self.assertTrue(frappe.get_meta("Processo Judicial").track_changes)
+		self.assertTrue(frappe.get_meta("Integ Legal Case").track_changes)
 
 	def test_patch_define_natureza_trabalhista_apenas_nos_vazios(self):
 		from integracoes_customizadas.patches import definir_natureza_processo_judicial
@@ -1044,14 +1046,16 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 			"processo-class-4", natureza="Cível", nome_parte="Cível", cpf_parte="52998224725"
 		)
 		civel.save()
-		frappe.db.set_value("Processo Judicial", antigo.name, "natureza", None)
+		frappe.db.set_value("Integ Legal Case", antigo.name, "natureza", None)
+		# The legacy patch reads the pre-ADR-010 name `Processo Judicial`, so it is a no-op now (recorded on every
+		# upgraded site, never run on a fresh one; s08 stops when it is not recorded).
 		definir_natureza_processo_judicial.execute()
 		definir_natureza_processo_judicial.execute()
-		self.assertEqual(frappe.db.get_value("Processo Judicial", antigo.name, "natureza"), "Trabalhista")
-		self.assertEqual(frappe.db.get_value("Processo Judicial", civel.name, "natureza"), "Cível")
+		self.assertIsNone(frappe.db.get_value("Integ Legal Case", antigo.name, "natureza"))
+		self.assertEqual(frappe.db.get_value("Integ Legal Case", civel.name, "natureza"), "Cível")
 
 	def test_advogados_validam_oab_e_permanecem_editaveis(self):
-		from integracoes_customizadas.juridico.doctype.processo_judicial.processo_judicial import (
+		from integracoes_customizadas.juridico.doctype.integ_legal_case.integ_legal_case import (
 			_normalizar_oab,
 		)
 
@@ -1076,7 +1080,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		self._atualizar_modified(processo)
 		processo.advogados[0].honorarios = 250
 		processo.save()
-		self.assertEqual(frappe.get_doc("Processo Judicial", processo.name).advogados[0].honorarios, 250)
+		self.assertEqual(frappe.get_doc("Integ Legal Case", processo.name).advogados[0].honorarios, 250)
 
 		for ajuste in (
 			{"escritorio": None},  # externo sem escritório
@@ -1225,7 +1229,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		agenda.alertar_prazos()
 		self.assertEqual(
 			frappe.db.count(
-				"Notification Log", {"document_type": "Processo Judicial", "document_name": processo.name}
+				"Notification Log", {"document_type": "Integ Legal Case", "document_name": processo.name}
 			),
 			1,
 		)
@@ -1303,7 +1307,7 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		processo.tribunal = "TRF9"
 		with self.assertRaises(frappe.ValidationError):
 			processo.save()
-		processo.tribunal = frappe.db.get_value("Processo Judicial", processo.name, "tribunal")
+		processo.tribunal = frappe.db.get_value("Integ Legal Case", processo.name, "tribunal")
 
 		for ajuste in (
 			{"data_encerramento": frappe.utils.add_days(frappe.utils.today(), 1)},
@@ -1376,6 +1380,6 @@ class TestProcessoJudicialDataJud(FrappeTestCase):
 		self.assertTrue(aging and all(g["faixa"] for g in aging))
 		self.assertEqual(
 			sum(g["quantidade"] for g in aging),
-			frappe.db.count("Processo Judicial", {"empresa": empresa, "status_processo": "Em andamento"}),
+			frappe.db.count("Integ Legal Case", {"empresa": empresa, "status_processo": "Em andamento"}),
 		)
 		self.assertTrue(sem_prov.name)

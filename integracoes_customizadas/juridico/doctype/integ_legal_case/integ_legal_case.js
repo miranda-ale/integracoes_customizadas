@@ -1,4 +1,4 @@
-frappe.ui.form.on("Processo Judicial", {
+frappe.ui.form.on("Integ Legal Case", {
 	refresh(frm) {
 		// CPF/CNPJ input mask (helper from the busca_cnpj app, a declared required app; guarded in case its assets are missing).
 		if (window.busca_cnpj?.taxid) busca_cnpj.taxid.bind_input(frm.fields_dict.cpf_parte);

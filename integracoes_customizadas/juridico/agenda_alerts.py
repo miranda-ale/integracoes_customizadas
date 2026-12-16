@@ -1,4 +1,4 @@
-"""Agenda do Processo Judicial: ToDo/Event de audiências e prazos e alerta de vencimento."""
+"""Agenda do processo judicial (Integ Legal Case): ToDo/Event de audiências e prazos e alerta de vencimento."""
 
 import frappe
 from frappe import _
@@ -46,7 +46,7 @@ def _manter(processo, linha):
 		"date": inicio.date(),
 		"description": descricao,
 		"status": "Open",
-		"reference_type": "Processo Judicial",
+		"reference_type": "Integ Legal Case",
 		"reference_name": processo.name,
 	}
 	linha.todo = _gravar("ToDo", linha, "todo", valores)
@@ -79,7 +79,7 @@ def _gravar(doctype, linha, campo, valores, processo=None):
 	if processo:
 		documento.append(
 			"event_participants",
-			{"reference_doctype": "Processo Judicial", "reference_docname": processo.name},
+			{"reference_doctype": "Integ Legal Case", "reference_docname": processo.name},
 		)
 	documento.flags.ignore_permissions = True
 	documento.insert()
@@ -93,7 +93,7 @@ def alertar_prazos():
 	linhas = frappe.get_all(
 		"Integ Legal Case Hearing Item",
 		filters={
-			"parenttype": "Processo Judicial",
+			"parenttype": "Integ Legal Case",
 			"categoria": "Prazo",
 			"data_hora": ["<=", limite],
 			"alerta_enviado_em": ["is", "not set"],
@@ -103,7 +103,7 @@ def alertar_prazos():
 	)
 	for linha in linhas:
 		processo = frappe.db.get_value(
-			"Processo Judicial",
+			"Integ Legal Case",
 			linha.parent,
 			["numero_processo", "responsavel_interno", "owner"],
 			as_dict=True,
@@ -114,7 +114,7 @@ def alertar_prazos():
 				"doctype": "Notification Log",
 				"for_user": destino,
 				"type": "Alert",
-				"document_type": "Processo Judicial",
+				"document_type": "Integ Legal Case",
 				"document_name": linha.parent,
 				"subject": _("Prazo {0} vence em {1} – processo {2}").format(  # noqa: RUF001
 					linha.tipo or "",

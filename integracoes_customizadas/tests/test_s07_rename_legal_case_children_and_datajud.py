@@ -12,7 +12,8 @@ from integracoes_customizadas.patches import s07_rename_legal_case_children_and_
 
 SETTINGS = "Integ DataJud Settings"
 SYNC_LOG = "Integ DataJud Sync Log"
-PARENT = "Processo Judicial"
+# The parent and its two remaining children are renamed by s08 (wave 4, ADR-010).
+PARENT = "Integ Legal Case"
 TABLES = {
 	"partes": "Integ Legal Case Party Item",
 	"advogados": "Integ Legal Case Lawyer Item",
@@ -21,9 +22,9 @@ TABLES = {
 	"depositos": "Integ Legal Case Deposit Item",
 	"acordos": "Integ Legal Case Agreement Item",
 	"custas": "Integ Legal Case Court Cost Item",
-	# Not renamed in this wave (wave 4, with the parent).
-	"assuntos": "Processo Judicial Assunto",
-	"movimentos": "Processo Judicial Movimento",
+	# Renamed in wave 4 (s08, ADR-010), with the parent.
+	"assuntos": "Integ Legal Case Subject Item",
+	"movimentos": "Integ Legal Case Movement Item",
 }
 
 
