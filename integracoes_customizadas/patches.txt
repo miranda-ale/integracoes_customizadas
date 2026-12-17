@@ -10,6 +10,7 @@ integracoes_customizadas.patches.s05_rename_exam_doctypes
 integracoes_customizadas.patches.s06_rename_bionexo_import_doctypes
 integracoes_customizadas.patches.s07_rename_legal_case_children_and_datajud
 integracoes_customizadas.patches.s08_rename_legal_case_doctypes
+integracoes_customizadas.patches.s09_rename_disability_type_doctypes
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated

@@ -185,6 +185,10 @@ On every `migrate`, `policies/doctype_access.py` warns about orphan or unreachab
 
 - `Employee` fields (personal documents, labor data, dependents, PCD (persons with disabilities), ethnicity) and
   `Designation` fields (CBO occupation code, education, professional council, activity description).
+- The PCD field `custom_tipo_de_deficiencia` (Table MultiSelect) uses the child table **Integ Disability Type Item**,
+  which links to the catalogue **Integ Disability Type** (pt-BR "Tipo de Deficiencia"; both renamed from
+  `Tipo de Deficiencia`/`Tipo de Deficiencia Item` in Phase 2 wave 5, patch `s09_rename_disability_type_doctypes`,
+  [ADR-011](docs/adr-011-disability-type-phase-2.md)); the fieldname is unchanged.
 - `Integ Legal User` role and the `Relatórios` Custom HTML Block. The *Juridico Indicadores* panel is applied by code
   (`juridico.setup`), not by fixture.
 

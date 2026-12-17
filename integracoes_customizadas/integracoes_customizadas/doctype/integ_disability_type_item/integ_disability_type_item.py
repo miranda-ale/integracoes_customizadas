@@ -1,5 +1,5 @@
 from frappe.model.document import Document
 
 
-class TipodeDeficiencia(Document):
+class IntegDisabilityTypeItem(Document):
 	pass
