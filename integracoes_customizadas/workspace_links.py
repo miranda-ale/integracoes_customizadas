@@ -99,7 +99,7 @@ WORKSPACES = (
 		"Integracoes Customizadas",
 		(
 			("WhatsApp", ("Configuracoes WhatsApp", "Modelo WhatsApp", "Envio WhatsApp")),
-			("Cadastros", ("Tipo de Deficiencia",)),
+			("Cadastros", ("Integ Disability Type",)),
 		),
 	),
 	("Integ Legal", "Juridico", (("Judicial", ("Integ DataJud Sync Log",)),)),
