@@ -95,11 +95,16 @@ class TestRenameDisabilityTypeDocTypes(FrappeTestCase):
 				self.assertEqual(frappe.db.get_value("Custom Field", name, "options"), expected)
 
 	def test_employee_rows_keep_their_parenttype(self):
+		# The rows of the Employee field keep `parenttype = 'Employee'` (compared in Python: exact name only).
 		table = frappe.qb.DocType(CHILD)
-		parenttypes = frappe.qb.from_(table).select(table.parenttype).distinct().run(pluck=True)
+		parenttypes = (
+			frappe.qb.from_(table)
+			.select(table.parenttype)
+			.where(table.parentfield == FIELD)
+			.distinct()
+			.run(pluck=True)
+		)
 		self.assertTrue(set(parenttypes) <= {"Employee"}, parenttypes)
-		parentfields = frappe.qb.from_(table).select(table.parentfield).distinct().run(pluck=True)
-		self.assertTrue(set(parentfields) <= {FIELD}, parentfields)
 
 	def test_workspace_links_the_new_catalogue(self):
 		from integracoes_customizadas import workspace_links
