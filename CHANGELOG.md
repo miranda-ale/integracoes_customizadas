@@ -18,6 +18,14 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 ## Unreleased
 
+- Phase 2 wave 5 of the DocTypes (disability type, see `docs/adr-011-disability-type-phase-2.md`): two DocTypes are
+  renamed to English with the `Integ` prefix by patch `s09_rename_disability_type_doctypes` (`[pre_model_sync]`,
+  idempotent): `Tipo de Deficiencia` -> `Integ Disability Type` and `Tipo de Deficiencia Item` ->
+  `Integ Disability Type Item`. The Employee Custom Field `custom_tipo_de_deficiencia` (Table MultiSelect) points to the
+  new child table in the fixture and in the database; its rows keep `parenttype` `Employee` and the fieldname does not
+  change. The DocType folders, controllers, the `Cadastros` link of the `Integ Integrations` workspace and the tests use
+  the new names; the pt-BR names are in `translations/pt-BR.csv`. Record names are unchanged. `rh_brasil`
+  (`rh_indicadores/cadastro.py`) reads the child table: its compatibility change merges first.
 - Phase 2 wave 4 of the DocTypes (legal case and legal subject, see
   `docs/adr-010-legal-case-and-legal-subject-phase-2.md`): four DocTypes are renamed to English with the `Integ` prefix
   by patch `s08_rename_legal_case_doctypes` (`[pre_model_sync]`, idempotent): `Processo Judicial` -> `Integ Legal Case`,
