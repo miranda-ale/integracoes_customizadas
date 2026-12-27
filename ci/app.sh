@@ -3,7 +3,7 @@
 APP="integracoes_customizadas"
 FRAPPE_REF="version-15"
 
-# Apps installed on the bench before this one, in order: name, repository, ref ("private" needs CLM_REPO_TOKEN).
+# Apps installed on the bench before this one, in order: name, repository, ref ("private": downloaded beforehand).
 # rh_brasil and busca_cnpj are in required_apps, and clm is in rh_brasil's required_apps.
 BENCH_APPS=(
 	"erpnext frappe/erpnext version-15"

@@ -11,6 +11,9 @@ concurrency:
   group: ci-integracoes_customizadas-${{ github.event.number }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -38,6 +41,8 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@v3
+        with:
+          persist-credentials: false
 
       - name: Find tests
         run: |

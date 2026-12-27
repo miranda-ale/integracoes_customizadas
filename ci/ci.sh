@@ -25,7 +25,8 @@ SITE="test_site" # fixed on purpose: the suite never runs on any other site
 DB_ROOT_PASSWORD="root" # throwaway database of the CI, never a real server
 BENCH_APPS=()
 
-# Fixed versions of the tools and of the rules, so the same commit gets the same result on any day.
+# Fixed versions of the tools installed here and of the semgrep rules, so a new release never changes their result.
+# Frappe and the other apps of the bench follow the refs of ci/app.sh, and the hooks those of .pre-commit-config.yaml.
 # To update: change them here, in the canonical copy, and run the checks of every app before copying it.
 TOOLS_DATE="2026-12-27T00:00:00Z" # nothing published later is installed, the dependencies of the tools included
 PIP_VERSION="26.3.1"
@@ -51,8 +52,9 @@ fi
 
 # shellcheck source=/dev/null
 source "$CI_DIR/app.sh"
-# The local runner shares the tools between apps, so what depends on the app has its name.
-RULES_DIR="$TOOLS_DIR/semgrep-rules-$APP"
+# The local runner shares the tools between apps and legs, so what depends on them has their name.
+APP_KEY="$APP${CI_LEG:+-$CI_LEG}"
+RULES_DIR="$TOOLS_DIR/semgrep-rules-$APP_KEY"
 
 step() { printf '\n==> %s\n' "$*"; }
 die() {
@@ -68,7 +70,8 @@ venv() {
 	mkdir -p "$TOOLS_DIR"
 	(
 		flock 9 # the local runner shares this directory between apps
-		[ -x "$dir/bin/python" ] || python3 -m venv "$dir"
+		# --clear also repairs an environment whose creation was interrupted.
+		"$dir/bin/python" -m pip --version >/dev/null 2>&1 || python3 -m venv --clear "$dir"
 		"$dir/bin/python" -m pip install --quiet --disable-pip-version-check "pip==$PIP_VERSION"
 		"$dir/bin/python" -m pip install --quiet --uploaded-prior-to "$TOOLS_DATE" "$@"
 	) 9>"$TOOLS_DIR/.lock"
@@ -101,7 +104,7 @@ run_pre_commit() {
 	"$TOOLS_DIR/lint/bin/pre-commit" run --show-diff-on-failure --color=always --all-files
 }
 
-# Full scan of the repository on every event; any finding fails the check (--error).
+# Scans the whole repository on every event, not only what changed; any finding fails the check (--error).
 run_semgrep() {
 	step "semgrep, full scan"
 	cd "$REPO_ROOT"
@@ -128,7 +131,7 @@ run_commits() {
 	local from="${1:?usage: ci.sh commits <from> <to>}" to="${2:?usage: ci.sh commits <from> <to>}"
 	step "Commit titles, $from..$to"
 	# The config is loaded from the tools directory because its parser preset is resolved from where the file is.
-	local config="$TOOLS_DIR/commitlint/$APP.config.js"
+	local config="$TOOLS_DIR/commitlint/$APP_KEY.config.js"
 	cp "$REPO_ROOT/commitlint.config.js" "$config"
 	cd "$TOOLS_DIR/commitlint"
 	npx --no-install commitlint --verbose --cwd "$REPO_ROOT" --config "$config" \
@@ -267,7 +270,8 @@ server_test() {
 	bench new-site --db-root-password "$DB_ROOT_PASSWORD" --admin-password admin "$SITE"
 	server_site
 	step "Run the tests of $APP"
-	bench --site "$SITE" run-tests --app "$APP"
+	bench --site "$SITE" run-tests --app "$APP" 2>&1 | tee "$BENCH_DIR/tests.log"
+	grep -qE '^Ran [1-9][0-9]* tests?' "$BENCH_DIR/tests.log" || die "no test of $APP ran"
 }
 
 # ---------------------------------------------------------------- lists used by the local runner
