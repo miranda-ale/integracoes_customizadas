@@ -7,7 +7,7 @@
 ## Context
 
 [ADR-007](adr-007-exam-doctypes-phase-2.md) renamed the Provas DocTypes (wave 1). This wave renames the four DocTypes of
-the Bionexo PDF import with the same standard (`clm/docs/naming-conventions.md`, "Domain prefixes" and "Renaming
+the Bionexo PDF import with the same standard ([naming-conventions.md](https://github.com/still-pulse/pulse_platform/blob/develop/docs/standards/naming-conventions.md), "Domain prefixes" and "Renaming
 persisted names"): `Integ` prefix, English, ASCII, singular Title Case, child tables ending in `Item`. The Juridico, PcD
 and WhatsApp DocTypes are later waves.
 

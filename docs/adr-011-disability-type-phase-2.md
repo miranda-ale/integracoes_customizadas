@@ -11,7 +11,7 @@ Employee Custom Field `custom_tipo_de_deficiencia`, a Table MultiSelect, pointed
 the production database, so on a new site the `custom_field.json` fixture failed with "DocType Tipo de Deficiencia Item
 not found"). They are the last DocTypes of the app with Portuguese names outside the legacy WhatsApp/Bionexo set, and
 their class names (`TipodeDeficiencia`) are malformed (ADR-004). The standard is the one of
-`clm/docs/naming-conventions.md` ("Domain prefixes" and "Renaming persisted names"): `Integ` prefix, English, ASCII,
+[naming-conventions.md](https://github.com/still-pulse/pulse_platform/blob/develop/docs/standards/naming-conventions.md) ("Domain prefixes" and "Renaming persisted names"): `Integ` prefix, English, ASCII,
 singular Title Case, child tables ending in `Item`.
 
 ## Decision

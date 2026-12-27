@@ -7,7 +7,7 @@
 ## Context
 
 [ADR-007](adr-007-exam-doctypes-phase-2.md) (wave 1, Provas) and [ADR-008](adr-008-bionexo-import-doctypes-phase-2.md)
-(wave 2, Bionexo import) renamed DocTypes of this app with the standard of `clm/docs/naming-conventions.md` ("Domain
+(wave 2, Bionexo import) renamed DocTypes of this app with the standard of [naming-conventions.md](https://github.com/still-pulse/pulse_platform/blob/develop/docs/standards/naming-conventions.md) ("Domain
 prefixes" and "Renaming persisted names"): `Integ` prefix, English, ASCII, singular Title Case, child tables ending in
 `Item`. This wave renames the DataJud DocTypes and seven child tables of the legal case. The parent `Processo Judicial`,
 its children `Processo Judicial Assunto` and `Processo Judicial Movimento` and `Assunto Judicial` are read by name by

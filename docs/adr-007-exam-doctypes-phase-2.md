@@ -8,7 +8,7 @@
 
 [ADR-004](adr-004-language-and-naming-standardization.md) left the persisted names for Phase 2;
 [ADR-005](adr-005-persisted-names-phase-2-wave-2.md) renamed the Reports, Print Formats, Cards and Workspaces and
-[ADR-006](adr-006-role-names-phase-2.md) the Role. The standard (`clm/docs/naming-conventions.md`, "Domain prefixes" and
+[ADR-006](adr-006-role-names-phase-2.md) the Role. The standard ([naming-conventions.md](https://github.com/still-pulse/pulse_platform/blob/develop/docs/standards/naming-conventions.md), "Domain prefixes" and
 "Renaming persisted names") gives this app the `Integ` prefix: DocTypes are English, ASCII, singular Title Case, and
 child tables end in `Item`. The DocTypes of the app are renamed in waves by module; this is the first one (Provas). The
 Bionexo, Juridico, PcD and WhatsApp DocTypes are later waves.
