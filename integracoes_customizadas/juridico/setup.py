@@ -125,9 +125,10 @@ def ensure_juridico_workspace():
 	if not frappe.db.exists("Workspace", WORKSPACE):
 		return
 	ws = frappe.get_doc("Workspace", WORKSPACE)
-	if not ws.get("type"):
-		ws.type = "Workspace"  # obrigatório no Frappe v16; no v15 o campo não existe e nada é gravado
 	alterado = False
+	if ws.meta.has_field("type") and not ws.type:  # obrigatório no Frappe v16; no v15 o campo não existe
+		ws.type = "Workspace"
+		alterado = True
 
 	try:
 		blocos_atuais = json.loads(ws.content or "[]")

@@ -60,6 +60,29 @@ class TestJuridicoIndicadores(FrappeTestCase):
 		setup.ensure_juridico_workspace()
 		self.assertEqual(frappe.db.get_value("Workspace", setup.WORKSPACE, "modified"), antes)
 
+	def test_ensure_workspace_grava_o_tipo_que_falta(self):
+		if not frappe.get_meta("Workspace").has_field("type"):
+			self.skipTest("o campo type do Workspace só existe a partir do Frappe v16")
+		setup.ensure_juridico_workspace()
+		frappe.db.set_value("Workspace", setup.WORKSPACE, "type", None)
+		setup.ensure_juridico_workspace()
+		self.assertEqual(frappe.db.get_value("Workspace", setup.WORKSPACE, "type"), "Workspace")
+
+	def test_totais_do_painel_somam_as_linhas_do_banco(self):
+		self.addCleanup(frappe.db.rollback)
+		antes = indicators.get_dashboard()
+		for i, (status, valor) in enumerate(
+			(("Encerrado", 50), ("Em andamento", 100), ("Em andamento", 30.5))
+		):
+			processo = frappe.new_doc("Integ Legal Case")
+			processo.update({"name": f"PROC-TESTE-{i}", "status_processo": status, "valor_causa": valor})
+			processo.set_user_and_timestamp()
+			processo.db_insert()
+		depois = indicators.get_dashboard()
+		self.assertEqual(depois["encerrados"] - antes["encerrados"], 1)
+		self.assertEqual(depois["andamento"] - antes["andamento"], 2)
+		self.assertAlmostEqual(depois["valor_andamento"] - antes["valor_andamento"], 130.5)
+
 	def test_legal_case_permissions_come_from_the_json(self):
 		self.assertFalse(frappe.db.exists("Custom DocPerm", {"parent": "Integ Legal Case"}))
 		self.assertFalse(frappe.db.exists("DocPerm", {"parent": "Integ Legal Case", "role": "HR User"}))

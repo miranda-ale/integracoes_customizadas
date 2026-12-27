@@ -1,13 +1,12 @@
 """Indicadores do painel do workspace Juridico (Custom HTML Block "Juridico Indicadores").
 
-As contagens saem das linhas que o usuário pode ler (`frappe.get_list`), sem função SQL em texto: o Frappe v16 recusa
-`count(name) as total` e o v15 não aceita a forma nova.
+O Frappe v16 recusa função SQL em texto (`count(name) as total`) e o v15 não aceita a forma nova: ver `agregado`.
 """
 
 from collections import Counter
 
 import frappe
-from frappe.utils import add_days, flt, getdate, today
+from frappe.utils import add_days, cint, flt, getdate, today
 
 PROCESSO = "Integ Legal Case"
 PARECER = "CLM Legal Evaluation"
@@ -23,30 +22,44 @@ def _filtros(company, extra=None):
 	return filtros
 
 
+def agregado(funcao, campo, apelido):
+	"""Campo de `fields` com função de agregação, na forma que a versão do Frappe aceita."""
+	if cint(frappe.__version__.split(".")[0]) >= 16:
+		return {funcao.upper(): campo, "as": apelido}
+	return f"{funcao}({campo}) as {apelido}"
+
+
 def _contar(doctype, filtros):
-	return len(frappe.get_list(doctype, filters=filtros, pluck="name", limit_page_length=0))
+	return frappe.get_list(doctype, filters=filtros, fields=[agregado("count", "name", "total")])[0].total
 
 
 def _por_status(company):
 	linhas = frappe.get_list(
 		PROCESSO,
 		filters=_filtros(company),
-		fields=["status_processo", "valor_causa"],
-		limit_page_length=0,
+		fields=[
+			"status_processo",
+			agregado("count", "name", "total"),
+			agregado("sum", "valor_causa", "valor"),
+		],
+		group_by="status_processo",
 	)
 	andamento = encerrados = 0
 	valor_andamento = 0.0
 	for linha in linhas:
 		if linha.status_processo == "Encerrado":
-			encerrados += 1
+			encerrados += linha.total
 		else:
-			andamento += 1
-			valor_andamento += flt(linha.valor_causa)
+			andamento += linha.total
+			valor_andamento += flt(linha.valor)
 	return andamento, encerrados, valor_andamento
 
 
 def contar_assuntos(filtros, limite):
-	"""Assuntos com mais processos: `[(assunto, total)]`. O mesmo assunto repetido no processo conta uma vez."""
+	"""Assuntos com mais processos: `[(assunto, total)]`. O mesmo assunto repetido no processo conta uma vez.
+
+	Contado em Python: nenhuma forma de contagem distinta serve ao `get_list` do v15 e do v16, e é o `get_list` que
+	aplica as permissões do usuário."""
 	linhas = frappe.get_list(
 		"Integ Legal Case Subject Item",
 		parent_doctype=PROCESSO,
@@ -82,7 +95,13 @@ def _pareceres(company):
 	if not frappe.db.exists("DocType", PARECER) or not frappe.has_permission(PARECER, "read"):
 		return None
 	filtros = {"company": company} if company else {}
-	por_status = Counter(frappe.get_list(PARECER, filters=filtros, pluck="docstatus", limit_page_length=0))
+	linhas = frappe.get_list(
+		PARECER,
+		filters=filtros,
+		fields=["docstatus", agregado("count", "name", "total")],
+		group_by="docstatus",
+	)
+	por_status = {linha.docstatus: linha.total for linha in linhas}
 	return {
 		"rascunho": por_status.get(0, 0),
 		"emitidos": por_status.get(1, 0),
