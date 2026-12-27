@@ -83,10 +83,14 @@ jobs:
           # o cliente 10.11 exige TLS por padrão e o service mariadb não tem SSL
           printf '%s\n' '[client]' 'skip-ssl' > ~/.my.cnf
 
+      - name: Get the private apps
+        run: bash ci/ci.sh private-sources
+        env:
+          # Only this step gets the token: the next ones run code of many packages.
+          CLM_REPO_TOKEN: ${{ secrets.CLM_REPO_TOKEN }}
+
       - name: Install
         run: bash ci/ci.sh server-prepare
-        env:
-          CLM_REPO_TOKEN: ${{ secrets.CLM_REPO_TOKEN }}
 
       - name: Run Tests
         run: bash ci/ci.sh server-test
