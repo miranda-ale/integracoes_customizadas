@@ -28,8 +28,8 @@ jobs:
 
       - name: Check commit titles
         run: |
-          npm install @commitlint/cli @commitlint/config-conventional conventional-changelog-conventionalcommits
-          npx commitlint --verbose --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
+          bash ci/ci.sh commits-prepare
+          bash ci/ci.sh commits ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
 
   linter:
     name: 'Frappe Linter'
@@ -41,16 +41,22 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - uses: pre-commit/action@v3.0.0
 
-      - name: Download Semgrep rules
-        run: git clone --depth 1 https://github.com/frappe/semgrep-rules.git frappe-semgrep-rules
+      - name: Cache pre-commit
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-3|${{ env.pythonLocation }}|${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Install the linters
+        run: bash ci/ci.sh lint-prepare
+
+      - name: Run pre-commit
+        run: bash ci/ci.sh pre-commit
 
       # Full scan of the repository (not the diff mode of `semgrep ci`); any finding fails the job (--error).
       - name: Run Semgrep rules
-        run: |
-          pip install semgrep
-          semgrep scan --error --metrics=off --config ./frappe-semgrep-rules/rules --config r/python.lang.correctness .
+        run: bash ci/ci.sh semgrep
 
   deps-vulnerable-check:
     name: 'Vulnerable Dependency Check'
@@ -73,7 +79,4 @@ jobs:
             ${{ runner.os }}-
 
       - name: Install and run pip-audit
-        run: |
-          pip install pip-audit
-          cd ${GITHUB_WORKSPACE}
-          pip-audit --desc on .
+        run: bash ci/ci.sh audit

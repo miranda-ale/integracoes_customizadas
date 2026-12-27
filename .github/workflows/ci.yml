@@ -83,40 +83,10 @@ jobs:
           # o cliente 10.11 exige TLS por padrão e o service mariadb não tem SSL
           printf '%s\n' '[client]' 'skip-ssl' > ~/.my.cnf
 
-      - name: Setup
-        run: |
-          pip install frappe-bench
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch version-15 --python "$(which python)" ~/frappe-bench
-          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
-
       - name: Install
-        working-directory: /home/runner/frappe-bench
-        run: |
-          bench get-app erpnext --branch version-15
-          bench get-app hrms --branch version-15
-          bench get-app busca_cnpj https://github.com/miranda-ale/busca_cnpj.git --branch develop
-          # clm e rh_brasil são repositórios privados e estão em required_apps: precisam do segredo CLM_REPO_TOKEN
-          bench get-app clm "https://x-access-token:${{ secrets.CLM_REPO_TOKEN }}@github.com/still-pulse/clm.git" --branch develop
-          bench get-app rh_brasil "https://x-access-token:${{ secrets.CLM_REPO_TOKEN }}@github.com/still-pulse/rh_brasil.git" --branch develop
-          bench get-app integracoes_customizadas $GITHUB_WORKSPACE
-          bench setup requirements --dev
-          bench new-site --db-root-password root --admin-password admin test_site
-          bench --site test_site install-app erpnext hrms busca_cnpj clm rh_brasil integracoes_customizadas
-          bench build
+        run: bash ci/ci.sh server-prepare
         env:
-          CI: 'Yes'
+          CLM_REPO_TOKEN: ${{ secrets.CLM_REPO_TOKEN }}
 
       - name: Run Tests
-        working-directory: /home/runner/frappe-bench
-        run: |
-          bench --site test_site set-config allow_tests true
-          # o before_tests do ERPNext (setup wizard de teste) não roda com --app de outro app
-          bench --site test_site execute erpnext.setup.utils.before_tests
-          # os Custom Fields do fixture apontam para DocTypes que só existem em produção (Municipios, CBO, Dependentes)
-          bench --site test_site execute integracoes_customizadas.tests.site_setup.criar_doctypes_stub
-          # deixa o site pronto como em produção: hooks after_migrate (Workspaces, catálogos, Custom Fields)
-          bench --site test_site migrate
-          bench --site test_site run-tests --app integracoes_customizadas
-        env:
-          TYPE: server
+        run: bash ci/ci.sh server-test
