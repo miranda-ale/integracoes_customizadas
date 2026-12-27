@@ -26,6 +26,17 @@ SITE="test_site" # fixed on purpose: the suite never runs on any other site
 DB_ROOT_PASSWORD="root" # throwaway database of the CI, never a real server
 BENCH_APPS=()
 
+# Fixed versions of the tools and of the rules, so the same commit gets the same result on any day.
+# To update: change the version here, in the canonical copy, and run the checks of every app before copying it.
+PRE_COMMIT_VERSION="4.7.0"
+SEMGREP_VERSION="1.190.0"
+PIP_AUDIT_VERSION="2.10.1"
+BENCH_VERSION="5.32.0"
+COMMITLINT_VERSION="21.3.0"
+COMMITLINT_PRESET_VERSION="10.4.3"
+FRAPPE_RULES_COMMIT="81a6e3d47a328249e8ddf04c586e493dd5553002"
+SEMGREP_RULES_COMMIT="bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3"
+
 # Everything below, ci/app.sh included, runs code that a token must never reach.
 if [ -n "${CLM_REPO_TOKEN:-}" ]; then
 	echo "ERROR: CLM_REPO_TOKEN must not reach ci/ci.sh: give it only to the checkout of the private apps" >&2
@@ -52,24 +63,31 @@ venv() {
 	(
 		flock 9 # the local runner shares this directory between apps
 		[ -x "$dir/bin/python" ] || python3 -m venv "$dir"
-		"$dir/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "$@"
+		"$dir/bin/python" -m pip install --quiet --disable-pip-version-check "$@"
 	) 9>"$TOOLS_DIR/.lock"
+}
+
+# get_commit <folder> <repository> <commit> [path]: only that commit and, when given, only that path of it.
+get_commit() {
+	git init --quiet "$1"
+	git -C "$1" remote add origin "https://github.com/$2.git"
+	[ -z "${4:-}" ] || git -C "$1" sparse-checkout set "$4"
+	git -C "$1" fetch --quiet --depth 1 --filter=blob:none origin "$3"
+	git -C "$1" -c advice.detachedHead=false checkout --quiet "$3"
 }
 
 # ---------------------------------------------------------------- lint
 lint_prepare() {
 	step "Install pre-commit and semgrep"
-	venv lint pre-commit semgrep
+	venv lint "pre-commit==$PRE_COMMIT_VERSION" "semgrep==$SEMGREP_VERSION"
 	step "Download the pre-commit hooks"
 	(cd "$REPO_ROOT" && "$TOOLS_DIR/lint/bin/pre-commit" install-hooks)
 	step "Download the semgrep rules"
 	rm -rf "${RULES_DIR:?}"
 	mkdir -p "$RULES_DIR"
-	git clone --quiet --depth 1 https://github.com/frappe/semgrep-rules.git "$RULES_DIR/frappe"
+	get_commit "$RULES_DIR/frappe" frappe/semgrep-rules "$FRAPPE_RULES_COMMIT"
 	# Source of the registry pack r/python.lang.correctness; a local copy is what lets the scan run offline.
-	git clone --quiet --depth 1 --filter=blob:none --sparse https://github.com/semgrep/semgrep-rules.git \
-		"$RULES_DIR/semgrep"
-	git -C "$RULES_DIR/semgrep" sparse-checkout set python/lang/correctness
+	get_commit "$RULES_DIR/semgrep" semgrep/semgrep-rules "$SEMGREP_RULES_COMMIT" python/lang/correctness
 }
 
 run_pre_commit() {
@@ -93,8 +111,9 @@ commits_prepare() {
 	mkdir -p "$TOOLS_DIR/commitlint"
 	cd "$TOOLS_DIR/commitlint"
 	[ -f package.json ] || echo '{"private": true}' >package.json
-	npm install --silent --no-audit --no-fund \
-		@commitlint/cli @commitlint/config-conventional conventional-changelog-conventionalcommits
+	npm install --silent --no-audit --no-fund --save-exact \
+		"@commitlint/cli@$COMMITLINT_VERSION" "@commitlint/config-conventional@$COMMITLINT_VERSION" \
+		"conventional-changelog-conventionalcommits@$COMMITLINT_PRESET_VERSION"
 }
 
 run_commits() {
@@ -111,7 +130,7 @@ run_commits() {
 # ---------------------------------------------------------------- dependency audit
 run_audit() {
 	step "Install pip-audit"
-	venv audit pip-audit
+	venv audit "pip-audit==$PIP_AUDIT_VERSION"
 	step "pip-audit on the app's dependencies"
 	cd "$REPO_ROOT"
 	"$TOOLS_DIR/audit/bin/pip-audit" --desc on .
@@ -145,24 +164,32 @@ fingerprint() {
 }
 
 # Private apps come from SOURCES_DIR: the workflow or the local runner puts them there, so no token enters this script.
-app_url() { # <name> <repository>
-	if [ -d "$SOURCES_DIR/$1" ]; then
-		echo "$SOURCES_DIR/$1"
-	else
+# A folder found there has to be at the ref asked for, or the tests would run against something else.
+app_url() { # <name> <repository> <ref>
+	local folder="$SOURCES_DIR/$1" branch
+	if [ ! -d "$folder" ]; then
 		echo "https://github.com/$2.git"
+		return
 	fi
+	branch="$(git -C "$folder" symbolic-ref --quiet --short HEAD || true)"
+	[ "$branch" = "$3" ] || [ -n "$(git -C "$folder" tag --points-at HEAD --list "$3")" ] ||
+		die "$folder is at ${branch:-another commit}, not at $3: download it again"
+	echo "$folder"
 }
 
 server_prepare() {
 	has server_site || die "$APP has no server tests in ci/app.sh"
 	require_disposable
+	local python prepared
+	python="$(command -v python3)" # before the tools of bench enter the PATH
+	prepared="$(fingerprint)" # of the files as they are now, before they are installed
 	step "Install bench"
-	venv bench frappe-bench
+	venv bench "frappe-bench==$BENCH_VERSION"
 	export PATH="$TOOLS_DIR/bench/bin:$PATH"
 	step "Create the bench, frappe $FRAPPE_REF"
 	rm -rf "${BENCH_DIR:?}"
 	bench init --skip-redis-config-generation --skip-assets --frappe-branch "$FRAPPE_REF" \
-		--python "$(command -v python3)" "$BENCH_DIR"
+		--python "$python" "$BENCH_DIR"
 	cd "$BENCH_DIR"
 	local entry name repository ref private url
 	for entry in ${BENCH_APPS[@]+"${BENCH_APPS[@]}"}; do
@@ -170,14 +197,34 @@ server_prepare() {
 		[ "$private" != "private" ] || [ -d "$SOURCES_DIR/$name" ] ||
 			die "$repository is private: download it to $SOURCES_DIR/$name first"
 		step "Get $name, $ref"
-		url="$(app_url "$name" "$repository")"
+		url="$(app_url "$name" "$repository" "$ref")"
 		bench get-app --skip-assets --branch "$ref" "$name" "$url"
 	done
 	step "Get $APP from the working copy"
 	bench get-app --skip-assets "$APP" "$REPO_ROOT"
 	step "Install the development requirements"
 	bench setup requirements --dev
-	fingerprint >"$BENCH_DIR/.ci-fingerprint"
+	echo "$prepared" >"$BENCH_DIR/.ci-fingerprint" # last, so an interrupted preparation is never taken as ready
+}
+
+# Runs on the test site the Python read from the standard input. An error stops the stage; in "bench console" it is
+# only printed, and the stage goes on.
+site_python() {
+	(
+		cd "$BENCH_DIR/sites"
+		../env/bin/python -c '
+import sys
+import frappe
+frappe.init(site=sys.argv[1])
+frappe.connect()
+frappe.local.lang = frappe.db.get_default("lang")
+try:
+    exec(compile(sys.stdin.read(), "ci/app.sh", "exec"), {"frappe": frappe})
+    frappe.db.commit()
+finally:
+    frappe.destroy()
+' "$SITE"
+	)
 }
 
 server_test() {
@@ -191,7 +238,9 @@ server_test() {
 
 	step "Put the working copy of $APP on the bench"
 	rm -rf "apps/${APP:?}"
-	cp -a "$REPO_ROOT" "apps/$APP"
+	mkdir "apps/$APP"
+	# Only the files git knows: what is ignored or left over in the folder never reaches the tests.
+	git -C "$REPO_ROOT" ls-files -z | tar -C "$REPO_ROOT" --null -T - -cf - | tar -C "apps/$APP" -xf -
 
 	step "Create $SITE"
 	mariadb --host 127.0.0.1 --port 3306 -u root "-p$DB_ROOT_PASSWORD" -e \

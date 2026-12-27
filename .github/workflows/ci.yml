@@ -102,7 +102,7 @@ jobs:
           persist-credentials: false
 
       - name: Put the private apps outside the working copy
-        run: mv ci-sources "$HOME/ci-sources"
+        run: rm -rf "$HOME/ci-sources" && mv ci-sources "$HOME/ci-sources"
 
       - name: Install
         run: bash ci/ci.sh server-prepare
