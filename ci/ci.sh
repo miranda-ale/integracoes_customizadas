@@ -19,12 +19,30 @@ set -euo pipefail
 
 CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$CI_DIR")"
-TOOLS_DIR="${CI_TOOLS_DIR:-$HOME/.cache/ci-tools}"
 BENCH_DIR="${CI_BENCH_DIR:-$HOME/frappe-bench}"
 SOURCES_DIR="${CI_SOURCES_DIR:-$HOME/ci-sources}" # apps already downloaded, one folder per app
 SITE="test_site" # fixed on purpose: the suite never runs on any other site
 DB_ROOT_PASSWORD="root" # throwaway database of the CI, never a real server
 BENCH_APPS=()
+
+# Fixed versions of the tools installed here and of the semgrep rules, so a new release never changes their result.
+# Frappe and the other apps of the bench follow the refs of ci/app.sh, and the hooks those of .pre-commit-config.yaml.
+# To update: change them here, in the canonical copy, and run the checks of every app before copying it.
+TOOLS_DATE="2026-12-27T00:00:00Z" # nothing published later is installed, the dependencies of the tools included
+PIP_VERSION="26.3.1"
+PRE_COMMIT_VERSION="4.7.0"
+SEMGREP_VERSION="1.190.0"
+PIP_AUDIT_VERSION="2.10.1"
+BENCH_VERSION="5.32.0"
+COMMITLINT_VERSION="21.3.0"
+COMMITLINT_PRESET_VERSION="10.4.3"
+FRAPPE_RULES_COMMIT="81a6e3d47a328249e8ddf04c586e493dd5553002"
+SEMGREP_RULES_COMMIT="bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3"
+
+# One folder for each set of versions: a new version never finds what an older one left installed.
+TOOLS_SET="$(printf '%s\n' "$TOOLS_DATE" "$PIP_VERSION" "$PRE_COMMIT_VERSION" "$SEMGREP_VERSION" "$PIP_AUDIT_VERSION" \
+	"$BENCH_VERSION" "$COMMITLINT_VERSION" "$COMMITLINT_PRESET_VERSION" | sha256sum | cut -c1-12)"
+TOOLS_DIR="${CI_TOOLS_DIR:-$HOME/.cache/ci-tools}/$TOOLS_SET"
 
 # Everything below, ci/app.sh included, runs code that a token must never reach.
 if [ -n "${CLM_REPO_TOKEN:-}" ]; then
@@ -34,8 +52,9 @@ fi
 
 # shellcheck source=/dev/null
 source "$CI_DIR/app.sh"
-# The local runner shares the tools between apps, so what depends on the app has its name.
-RULES_DIR="$TOOLS_DIR/semgrep-rules-$APP"
+# The local runner shares the tools between apps and legs, so what depends on them has their name.
+APP_KEY="$APP${CI_LEG:+-$CI_LEG}"
+RULES_DIR="$TOOLS_DIR/semgrep-rules-$APP_KEY"
 
 step() { printf '\n==> %s\n' "$*"; }
 die() {
@@ -51,25 +70,32 @@ venv() {
 	mkdir -p "$TOOLS_DIR"
 	(
 		flock 9 # the local runner shares this directory between apps
-		[ -x "$dir/bin/python" ] || python3 -m venv "$dir"
-		"$dir/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "$@"
+		# --clear also repairs an environment whose creation was interrupted.
+		"$dir/bin/python" -m pip --version >/dev/null 2>&1 || python3 -m venv --clear "$dir"
+		"$dir/bin/python" -m pip install --quiet --disable-pip-version-check "pip==$PIP_VERSION"
+		"$dir/bin/python" -m pip install --quiet --uploaded-prior-to "$TOOLS_DATE" "$@"
 	) 9>"$TOOLS_DIR/.lock"
+}
+
+# get_commit <folder> <repository> <commit>
+get_commit() {
+	git init --quiet "$1"
+	git -C "$1" fetch --quiet --depth 1 "https://github.com/$2.git" "$3"
+	git -C "$1" -c advice.detachedHead=false checkout --quiet "$3"
 }
 
 # ---------------------------------------------------------------- lint
 lint_prepare() {
 	step "Install pre-commit and semgrep"
-	venv lint pre-commit semgrep
+	venv lint "pre-commit==$PRE_COMMIT_VERSION" "semgrep==$SEMGREP_VERSION"
 	step "Download the pre-commit hooks"
 	(cd "$REPO_ROOT" && "$TOOLS_DIR/lint/bin/pre-commit" install-hooks)
 	step "Download the semgrep rules"
 	rm -rf "${RULES_DIR:?}"
 	mkdir -p "$RULES_DIR"
-	git clone --quiet --depth 1 https://github.com/frappe/semgrep-rules.git "$RULES_DIR/frappe"
+	get_commit "$RULES_DIR/frappe" frappe/semgrep-rules "$FRAPPE_RULES_COMMIT"
 	# Source of the registry pack r/python.lang.correctness; a local copy is what lets the scan run offline.
-	git clone --quiet --depth 1 --filter=blob:none --sparse https://github.com/semgrep/semgrep-rules.git \
-		"$RULES_DIR/semgrep"
-	git -C "$RULES_DIR/semgrep" sparse-checkout set python/lang/correctness
+	get_commit "$RULES_DIR/semgrep" semgrep/semgrep-rules "$SEMGREP_RULES_COMMIT"
 }
 
 run_pre_commit() {
@@ -78,7 +104,7 @@ run_pre_commit() {
 	"$TOOLS_DIR/lint/bin/pre-commit" run --show-diff-on-failure --color=always --all-files
 }
 
-# Full scan of the repository on every event; any finding fails the check (--error).
+# Scans the whole repository on every event, not only what changed; any finding fails the check (--error).
 run_semgrep() {
 	step "semgrep, full scan"
 	cd "$REPO_ROOT"
@@ -91,17 +117,21 @@ run_semgrep() {
 commits_prepare() {
 	step "Install commitlint"
 	mkdir -p "$TOOLS_DIR/commitlint"
-	cd "$TOOLS_DIR/commitlint"
-	[ -f package.json ] || echo '{"private": true}' >package.json
-	npm install --silent --no-audit --no-fund \
-		@commitlint/cli @commitlint/config-conventional conventional-changelog-conventionalcommits
+	(
+		flock 9 # the local runner shares this directory between apps
+		cd "$TOOLS_DIR/commitlint"
+		[ -f package.json ] || echo '{"private": true}' >package.json
+		npm install --silent --no-audit --no-fund --save-exact --before="$TOOLS_DATE" \
+			"@commitlint/cli@$COMMITLINT_VERSION" "@commitlint/config-conventional@$COMMITLINT_VERSION" \
+			"conventional-changelog-conventionalcommits@$COMMITLINT_PRESET_VERSION"
+	) 9>"$TOOLS_DIR/.lock"
 }
 
 run_commits() {
 	local from="${1:?usage: ci.sh commits <from> <to>}" to="${2:?usage: ci.sh commits <from> <to>}"
 	step "Commit titles, $from..$to"
 	# The config is loaded from the tools directory because its parser preset is resolved from where the file is.
-	local config="$TOOLS_DIR/commitlint/$APP.config.js"
+	local config="$TOOLS_DIR/commitlint/$APP_KEY.config.js"
 	cp "$REPO_ROOT/commitlint.config.js" "$config"
 	cd "$TOOLS_DIR/commitlint"
 	npx --no-install commitlint --verbose --cwd "$REPO_ROOT" --config "$config" \
@@ -111,7 +141,7 @@ run_commits() {
 # ---------------------------------------------------------------- dependency audit
 run_audit() {
 	step "Install pip-audit"
-	venv audit pip-audit
+	venv audit "pip-audit==$PIP_AUDIT_VERSION"
 	step "pip-audit on the app's dependencies"
 	cd "$REPO_ROOT"
 	"$TOOLS_DIR/audit/bin/pip-audit" --desc on .
@@ -145,39 +175,75 @@ fingerprint() {
 }
 
 # Private apps come from SOURCES_DIR: the workflow or the local runner puts them there, so no token enters this script.
-app_url() { # <name> <repository>
-	if [ -d "$SOURCES_DIR/$1" ]; then
-		echo "$SOURCES_DIR/$1"
-	else
-		echo "https://github.com/$2.git"
-	fi
+# The download has to be exactly the ref asked for. It is moved into the bench, so it serves one preparation only and
+# the next one never finds an old copy.
+take_source() { # <name> <ref>
+	local folder="$SOURCES_DIR/$1" head name commit found=""
+	head="$(git -C "$folder" rev-parse --verify HEAD)"
+	for name in "refs/remotes/origin/$2" "refs/tags/$2"; do
+		commit="$(git -C "$folder" rev-parse --verify --quiet "$name^{commit}" || true)"
+		if [ "$commit" = "$head" ]; then found=1; fi
+	done
+	[ -n "$found" ] || die "$folder is not at $2: download it again"
+	mkdir -p "$BENCH_DIR/sources"
+	mv "$folder" "$BENCH_DIR/sources/$1"
 }
 
 server_prepare() {
 	has server_site || die "$APP has no server tests in ci/app.sh"
 	require_disposable
+	[ -z "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no)" ] ||
+		die "commit the changes first: the bench installs the last commit, not what is in the folder"
+	local python prepared
+	python="$(command -v python3)" # before the tools of bench enter the PATH
+	prepared="$(fingerprint)" # of the files as they are now, before they are installed
 	step "Install bench"
-	venv bench frappe-bench
+	venv bench "frappe-bench==$BENCH_VERSION"
 	export PATH="$TOOLS_DIR/bench/bin:$PATH"
 	step "Create the bench, frappe $FRAPPE_REF"
 	rm -rf "${BENCH_DIR:?}"
 	bench init --skip-redis-config-generation --skip-assets --frappe-branch "$FRAPPE_REF" \
-		--python "$(command -v python3)" "$BENCH_DIR"
+		--python "$python" "$BENCH_DIR"
 	cd "$BENCH_DIR"
 	local entry name repository ref private url
 	for entry in ${BENCH_APPS[@]+"${BENCH_APPS[@]}"}; do
 		read -r name repository ref private <<<"$entry"
-		[ "$private" != "private" ] || [ -d "$SOURCES_DIR/$name" ] ||
-			die "$repository is private: download it to $SOURCES_DIR/$name first"
 		step "Get $name, $ref"
-		url="$(app_url "$name" "$repository")"
+		if [ -d "$SOURCES_DIR/$name" ]; then
+			take_source "$name" "$ref"
+			url="$BENCH_DIR/sources/$name"
+		elif [ "$private" = "private" ]; then
+			die "$repository is private: download it to $SOURCES_DIR/$name first"
+		else
+			url="https://github.com/$repository.git"
+		fi
 		bench get-app --skip-assets --branch "$ref" "$name" "$url"
 	done
 	step "Get $APP from the working copy"
 	bench get-app --skip-assets "$APP" "$REPO_ROOT"
 	step "Install the development requirements"
 	bench setup requirements --dev
-	fingerprint >"$BENCH_DIR/.ci-fingerprint"
+	echo "$prepared" >"$BENCH_DIR/.ci-fingerprint" # last, so an interrupted preparation is never taken as ready
+}
+
+# Runs on the test site the Python read from the standard input. An error stops the stage; in "bench console" it is
+# only printed, and the stage goes on.
+site_python() {
+	(
+		cd "$BENCH_DIR/sites"
+		../env/bin/python -c '
+import sys
+import frappe
+frappe.init(site=sys.argv[1])
+frappe.connect()
+frappe.local.lang = frappe.db.get_default("lang")
+try:
+    exec(compile(sys.stdin.read(), "ci/app.sh", "exec"), {"frappe": frappe})
+    frappe.db.commit()
+finally:
+    frappe.destroy()
+' "$SITE"
+	)
 }
 
 server_test() {
@@ -191,7 +257,13 @@ server_test() {
 
 	step "Put the working copy of $APP on the bench"
 	rm -rf "apps/${APP:?}"
-	cp -a "$REPO_ROOT" "apps/$APP"
+	mkdir "apps/$APP"
+	# The files the linters see: those in the index of git that still exist. What is ignored or left over never reaches
+	# the tests. The local runner adds the new files to the index of its copy first, so they are tested too.
+	local file
+	git -C "$REPO_ROOT" ls-files -z | while IFS= read -r -d '' file; do
+		if [ -e "$REPO_ROOT/$file" ] || [ -L "$REPO_ROOT/$file" ]; then printf '%s\0' "$file"; fi
+	done | tar -C "$REPO_ROOT" --null -T - -cf - | tar -C "apps/$APP" -xf -
 
 	step "Create $SITE"
 	mariadb --host 127.0.0.1 --port 3306 -u root "-p$DB_ROOT_PASSWORD" -e \
@@ -200,7 +272,8 @@ server_test() {
 	bench new-site --db-root-password "$DB_ROOT_PASSWORD" --admin-password admin "$SITE"
 	server_site
 	step "Run the tests of $APP"
-	bench --site "$SITE" run-tests --app "$APP"
+	bench --site "$SITE" run-tests --app "$APP" 2>&1 | tee "$BENCH_DIR/tests.log"
+	grep -qE '^Ran [1-9][0-9]* tests?' "$BENCH_DIR/tests.log" || die "no test of $APP ran"
 }
 
 # ---------------------------------------------------------------- lists used by the local runner
