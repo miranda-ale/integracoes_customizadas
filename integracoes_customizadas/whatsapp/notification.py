@@ -35,16 +35,18 @@ class WhatsAppNotification(Notification):
 			frappe.throw(_("O Modelo WhatsApp {0} está inativo.").format(modelo.name))
 		modelo.validar_minimo_de_variantes()
 
-	def send_an_email(self, doc, context):
-		"""E-mail da regra no layout institucional: a mensagem renderizada vai dentro do `render_email`."""
+	def send_an_email(self, doc, context, *args):
+		"""E-mail da regra no layout institucional: a mensagem renderizada vai dentro do `render_email`.
+
+		`*args`: o Frappe v16 passa também o conteúdo do Email Template da regra (`template_content`)."""
 		corpo = corpo_do_email(self, doc, context)
 		if corpo is None:
-			return super().send_an_email(doc, context)
+			return super().send_an_email(doc, context, *args)
 		mensagem = self.message
 		# A mensagem já renderizada entra como variável: o texto do documento não é renderizado de novo.
 		self.message = "{{ " + CORPO_INSTITUCIONAL + " }}"
 		try:
-			return super().send_an_email(doc, {**context, CORPO_INSTITUCIONAL: corpo})
+			return super().send_an_email(doc, {**context, CORPO_INSTITUCIONAL: corpo}, *args)
 		finally:
 			self.message = mensagem
 

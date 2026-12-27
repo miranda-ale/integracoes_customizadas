@@ -126,14 +126,17 @@ def ensure_juridico_workspace():
 		return
 	ws = frappe.get_doc("Workspace", WORKSPACE)
 	alterado = False
+	if ws.meta.has_field("type") and not ws.type:  # obrigatório no Frappe v16; no v15 o campo não existe
+		ws.type = "Workspace"
+		alterado = True
 
 	try:
-		blocos = json.loads(ws.content or "[]")
+		blocos_atuais = json.loads(ws.content or "[]")
 	except ValueError:
-		blocos = []
+		blocos_atuais = []
 	blocos = [
 		b
-		for b in blocos
+		for b in blocos_atuais
 		if b.get("type") != "number_card" and b.get("id") not in (INDICADORES_ID, PARECERES_ID)
 	]
 	blocos.insert(
@@ -166,9 +169,9 @@ def ensure_juridico_workspace():
 			{"id": PARECERES_ID, "type": "shortcut", "data": {"shortcut_name": PARECERES_LABEL, "col": 3}},
 		)
 
-	novo_content = json.dumps(blocos, ensure_ascii=False)
-	if novo_content != ws.content:
-		ws.content = novo_content
+	# Compara os blocos, não o texto: o Frappe v16 regrava o JSON com outra codificação.
+	if blocos != blocos_atuais:
+		ws.content = json.dumps(blocos, ensure_ascii=False)
 		alterado = True
 
 	if not any(r.custom_block_name == INDICADORES_BLOCK for r in ws.custom_blocks):
