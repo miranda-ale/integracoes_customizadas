@@ -7,8 +7,9 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 - Notification e-mails: `send_an_email` accepts the third argument that Frappe v16 passes. Without it no Notification of
   any app sends an e-mail there; the error only reaches the Error Log.
-- Legal indicators panel and "Assuntos Judiciais" chart: counted from the rows the user can read, without SQL functions
-  written as text, which v16 refuses. The numbers are the same.
+- Legal indicators panel and "Assuntos Judiciais" chart: the totals are asked for in the form each Frappe version accepts
+  (v16 refuses SQL functions written as text). The database still counts, only the cases the user can read, and the
+  numbers are the same.
 - The `Integ Legal` workspace states `type: Workspace`, mandatory in v16; without it the migrate stops.
 
 ## Unreleased — Production hotfixes brought from main

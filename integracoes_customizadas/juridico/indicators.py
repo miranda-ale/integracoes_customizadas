@@ -3,16 +3,17 @@
 O Frappe v16 recusa função SQL em texto (`count(name) as total`) e o v15 não aceita a forma nova: ver `agregado`.
 """
 
-from collections import Counter
-
 import frappe
+from frappe.query_builder.functions import Count
 from frappe.utils import add_days, cint, flt, getdate, today
 
 PROCESSO = "Integ Legal Case"
+ASSUNTO_DO_PROCESSO = "Integ Legal Case Subject Item"
 PARECER = "CLM Legal Evaluation"
 DIAS_SEM_ATUALIZACAO = 90
 DIAS_NOVOS = 30
 TOP_ASSUNTOS = 5
+VERSAO_FRAPPE = cint(frappe.__version__.split(".")[0])
 
 
 def _filtros(company, extra=None):
@@ -24,7 +25,7 @@ def _filtros(company, extra=None):
 
 def agregado(funcao, campo, apelido):
 	"""Campo de `fields` com função de agregação, na forma que a versão do Frappe aceita."""
-	if cint(frappe.__version__.split(".")[0]) >= 16:
+	if VERSAO_FRAPPE >= 16:
 		return {funcao.upper(): campo, "as": apelido}
 	return f"{funcao}({campo}) as {apelido}"
 
@@ -58,17 +59,37 @@ def _por_status(company):
 def contar_assuntos(filtros, limite):
 	"""Assuntos com mais processos: `[(assunto, total)]`. O mesmo assunto repetido no processo conta uma vez.
 
-	Contado em Python: nenhuma forma de contagem distinta serve ao `get_list` do v15 e do v16, e é o `get_list` que
-	aplica as permissões do usuário."""
-	linhas = frappe.get_list(
-		"Integ Legal Case Subject Item",
-		parent_doctype=PROCESSO,
-		fields=["assunto", "parent"],
-		filters=filtros,
-		limit_page_length=0,
-	)
-	totais = Counter(assunto for assunto, _processo in {(r.assunto, r.parent) for r in linhas})
-	return sorted(totais.items(), key=lambda item: (-item[1], item[0]))[:limite]
+	Só conta os processos que o usuário lê. O `get_list` do v16 não tem contagem distinta: lá ela entra na consulta que
+	o `get_query` monta já com as permissões."""
+	if VERSAO_FRAPPE >= 16:
+		item = frappe.qb.DocType(ASSUNTO_DO_PROCESSO)
+		processos = Count(item.parent).distinct().as_("total")
+		linhas = (
+			frappe.qb.get_query(
+				ASSUNTO_DO_PROCESSO,
+				parent_doctype=PROCESSO,
+				fields=["assunto"],
+				filters=filtros,
+				group_by="assunto",
+				limit=limite,
+				ignore_permissions=False,
+			)
+			.select(processos)
+			.orderby(processos, order=frappe.qb.desc)
+			.orderby(item.assunto)
+			.run(as_dict=True)
+		)
+	else:
+		linhas = frappe.get_list(
+			ASSUNTO_DO_PROCESSO,
+			parent_doctype=PROCESSO,
+			fields=["assunto", "count(distinct parent) as total"],
+			filters=filtros,
+			group_by="assunto",
+			order_by="total desc, assunto asc",
+			limit_page_length=limite,
+		)
+	return [(linha.assunto, linha.total) for linha in linhas]
 
 
 def _top_assuntos(company):

@@ -1,5 +1,6 @@
 """Regras de notificação: 10+ variantes no WhatsApp e e-mail no layout institucional (manifesto do clm, 6 e 7a)."""
 
+from itertools import product
 from unittest.mock import patch
 
 import frappe
@@ -93,11 +94,11 @@ class TestEmailInstitucional(FrappeTestCase):
 		"""O v16 chama `send_an_email(doc, context, template_content)`; o v15, só com os dois primeiros."""
 		alert = frappe.get_doc({"doctype": "Notification", "name": "Regra", "subject": "s", "message": "m"})
 		doc = frappe.get_doc({"doctype": "ToDo", "name": "TD-1", "description": "x"})
-		for corpo in (None, "<p>corpo</p>"):
-			for extras in ((), ({"content": "x"},)):
-				with (
-					patch.object(notification, "corpo_do_email", return_value=corpo),
-					patch.object(notification.Notification, "send_an_email") as enviar,
-				):
-					alert.send_an_email(doc, {"doc": doc}, *extras)
+		for corpo, extras in product((None, "<p>corpo</p>"), ((), ({"content": "x"},))):
+			with (
+				self.subTest(corpo=corpo, extras=extras),
+				patch.object(notification, "corpo_do_email", return_value=corpo),
+				patch.object(notification.Notification, "send_an_email") as enviar,
+			):
+				alert.send_an_email(doc, {"doc": doc}, *extras)
 				self.assertEqual(enviar.call_args.args[2:], extras)
