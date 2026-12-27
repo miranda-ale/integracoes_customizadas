@@ -192,6 +192,8 @@ take_source() { # <name> <ref>
 server_prepare() {
 	has server_site || die "$APP has no server tests in ci/app.sh"
 	require_disposable
+	[ -z "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no)" ] ||
+		die "commit the changes first: the bench installs the last commit, not what is in the folder"
 	local python prepared
 	python="$(command -v python3)" # before the tools of bench enter the PATH
 	prepared="$(fingerprint)" # of the files as they are now, before they are installed
