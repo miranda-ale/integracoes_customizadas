@@ -15,7 +15,9 @@ frappe.ui.form.on("Request for Quotation", {
 			frm.add_custom_button(
 				__("Importar PDF Bionexo"),
 				() => {
-					frappe.new_doc("Integ Bionexo Import", { request_for_quotation: frm.doc.name });
+					frappe.new_doc("Integ Bionexo Import", {
+						request_for_quotation: frm.doc.name,
+					});
 				},
 				__("Actions")
 			);

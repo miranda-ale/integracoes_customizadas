@@ -84,7 +84,7 @@ applied uniformly in Phase 2 with a single patch set.
 **Guards and dependencies**: `institutional_email.ja_institucional` and `whatsapp/modelos._para_html` check
 `frappe.get_installed_apps()` before importing `clm` / `assinatura_eletronica`. The `busca_cnpj` English API
 (`lookup_cnpj`, `confirm_cnpj_data`, `normalize_cnpj`, `format_cnpj`, `validate_tax_id`, `validate_cpf`) is used instead
-of its deprecated Portuguese aliases, and `required_apps` points to `still-pulse/busca_cnpj@main`; the JS helper
+of its deprecated Portuguese aliases, and `required_apps` points to `miranda-ale/busca_cnpj@main`; the JS helper
 `busca_cnpj.taxid` is already used behind `window.busca_cnpj?.taxid`.
 
 ## Compatibility
