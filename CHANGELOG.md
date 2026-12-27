@@ -3,6 +3,14 @@
 Versions and dates follow the repository tags (`vMAJOR.MINOR.PATCH`). The attribution of the WhatsApp items to
 versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 (untagged) have no breakdown.
 
+## Unreleased — Frappe v16 compatibility, still running on v15
+
+- Notification e-mails: `send_an_email` accepts the third argument that Frappe v16 passes. Without it no Notification of
+  any app sends an e-mail there; the error only reaches the Error Log.
+- Legal indicators panel and "Assuntos Judiciais" chart: counted from the rows the user can read, without SQL functions
+  written as text, which v16 refuses. The numbers are the same.
+- The `Integ Legal` workspace states `type: Workspace`, mandatory in v16; without it the migrate stops.
+
 ## Unreleased — Production hotfixes brought from main
 
 - Cherry-picked from `main` (`5ddb222`, PR #32) and adapted to the Phase 2 names (`procurement/`, `procurement_steps.js`):

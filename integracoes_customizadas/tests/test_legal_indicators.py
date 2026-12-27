@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -20,6 +21,22 @@ class TestJuridicoIndicadores(FrappeTestCase):
 		):
 			self.assertIn(chave, dados)
 		self.assertEqual(dados["total"], dados["andamento"] + dados["encerrados"])
+
+	def test_contar_assuntos_conta_cada_processo_uma_vez(self):
+		linhas = [
+			frappe._dict(assunto=assunto, parent=processo)
+			for assunto, processo in (
+				("B", "P1"),
+				("B", "P1"),
+				("B", "P2"),
+				("A", "P1"),
+				("C", "P3"),
+				("C", "P4"),
+			)
+		]
+		with patch.object(indicators.frappe, "get_list", return_value=linhas):
+			self.assertEqual(indicators.contar_assuntos({}, 5), [("B", 2), ("C", 2), ("A", 1)])
+			self.assertEqual(indicators.contar_assuntos({}, 1), [("B", 2)])
 
 	def test_dashboard_exige_leitura(self):
 		frappe.set_user("Guest")

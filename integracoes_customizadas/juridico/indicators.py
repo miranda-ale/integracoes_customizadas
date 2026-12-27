@@ -1,4 +1,10 @@
-"""Indicadores do painel do workspace Juridico (Custom HTML Block "Juridico Indicadores")."""
+"""Indicadores do painel do workspace Juridico (Custom HTML Block "Juridico Indicadores").
+
+As contagens saem das linhas que o usuário pode ler (`frappe.get_list`), sem função SQL em texto: o Frappe v16 recusa
+`count(name) as total` e o v15 não aceita a forma nova.
+"""
+
+from collections import Counter
 
 import frappe
 from frappe.utils import add_days, flt, getdate, today
@@ -18,25 +24,38 @@ def _filtros(company, extra=None):
 
 
 def _contar(doctype, filtros):
-	return frappe.get_list(doctype, filters=filtros, fields=["count(name) as total"])[0].total
+	return len(frappe.get_list(doctype, filters=filtros, pluck="name", limit_page_length=0))
 
 
 def _por_status(company):
 	linhas = frappe.get_list(
 		PROCESSO,
 		filters=_filtros(company),
-		fields=["status_processo", "count(name) as total", "sum(valor_causa) as valor"],
-		group_by="status_processo",
+		fields=["status_processo", "valor_causa"],
+		limit_page_length=0,
 	)
 	andamento = encerrados = 0
 	valor_andamento = 0.0
 	for linha in linhas:
 		if linha.status_processo == "Encerrado":
-			encerrados += linha.total
+			encerrados += 1
 		else:
-			andamento += linha.total
-			valor_andamento += flt(linha.valor)
+			andamento += 1
+			valor_andamento += flt(linha.valor_causa)
 	return andamento, encerrados, valor_andamento
+
+
+def contar_assuntos(filtros, limite):
+	"""Assuntos com mais processos: `[(assunto, total)]`. O mesmo assunto repetido no processo conta uma vez."""
+	linhas = frappe.get_list(
+		"Integ Legal Case Subject Item",
+		parent_doctype=PROCESSO,
+		fields=["assunto", "parent"],
+		filters=filtros,
+		limit_page_length=0,
+	)
+	totais = Counter(assunto for assunto, _processo in {(r.assunto, r.parent) for r in linhas})
+	return sorted(totais.items(), key=lambda item: (-item[1], item[0]))[:limite]
 
 
 def _top_assuntos(company):
@@ -46,24 +65,16 @@ def _top_assuntos(company):
 		if not pais:
 			return []
 		filtros["parent"] = ["in", pais]
-	linhas = frappe.get_list(
-		"Integ Legal Case Subject Item",
-		parent_doctype=PROCESSO,
-		fields=["assunto", "COUNT(DISTINCT parent) AS total"],
-		filters=filtros,
-		group_by="assunto",
-		order_by="total desc, assunto asc",
-		limit_page_length=TOP_ASSUNTOS,
-	)
+	totais = contar_assuntos(filtros, TOP_ASSUNTOS)
 	nomes = dict(
 		frappe.get_all(
 			"Integ Legal Subject",
-			filters={"name": ["in", [r.assunto for r in linhas]]},
+			filters={"name": ["in", [assunto for assunto, _total in totais]]},
 			fields=["name", "nome"],
 			as_list=True,
 		)
 	)
-	return [{"assunto": nomes.get(r.assunto) or r.assunto, "total": r.total} for r in linhas]
+	return [{"assunto": nomes.get(assunto) or assunto, "total": total} for assunto, total in totais]
 
 
 def _pareceres(company):
@@ -71,10 +82,7 @@ def _pareceres(company):
 	if not frappe.db.exists("DocType", PARECER) or not frappe.has_permission(PARECER, "read"):
 		return None
 	filtros = {"company": company} if company else {}
-	linhas = frappe.get_list(
-		PARECER, filters=filtros, fields=["docstatus", "count(name) as total"], group_by="docstatus"
-	)
-	por_status = {linha.docstatus: linha.total for linha in linhas}
+	por_status = Counter(frappe.get_list(PARECER, filters=filtros, pluck="docstatus", limit_page_length=0))
 	return {
 		"rascunho": por_status.get(0, 0),
 		"emitidos": por_status.get(1, 0),
