@@ -1,6 +1,5 @@
 """Regras de notificação: 10+ variantes no WhatsApp e e-mail no layout institucional (manifesto do clm, 6 e 7a)."""
 
-from itertools import product
 from unittest.mock import patch
 
 import frappe
@@ -90,15 +89,28 @@ class TestEmailInstitucional(FrappeTestCase):
 		self.assertIn("Abrir documento", html)
 		self.assertIsNone(notification.corpo_do_email(frappe._dict(alert, message=html), doc, {"doc": doc}))
 
-	def test_send_an_email_aceita_o_argumento_novo_do_frappe_v16(self):
-		"""O v16 chama `send_an_email(doc, context, template_content)`; o v15, só com os dois primeiros."""
-		alert = frappe.get_doc({"doctype": "Notification", "name": "Regra", "subject": "s", "message": "m"})
-		doc = frappe.get_doc({"doctype": "ToDo", "name": "TD-1", "description": "x"})
-		for corpo, extras in product((None, "<p>corpo</p>"), ((), ({"content": "x"},))):
+	def test_o_frappe_instalado_envia_o_email_da_regra(self):
+		"""Do canal ao envio, pelo código do Frappe: o v16 passa ao `send_an_email` um argumento que o v15 não tem."""
+		self.addCleanup(frappe.db.rollback)
+		doc = frappe.get_doc({"doctype": "ToDo", "description": "x"}).insert()
+		alert = frappe.get_doc(
+			{
+				"doctype": "Notification",
+				"name": "Regra",
+				"channel": "Email",
+				"document_type": "ToDo",
+				"subject": "Aviso {{ doc.name }}",
+				"message": "Mensagem {{ doc.name }}",
+				"recipients": [{"cc": "regra@example.com"}],
+			}
+		)
+		for corpo, esperado in ((None, f"Mensagem {doc.name}"), ("<p>corpo</p>", "<p>corpo</p>")):
 			with (
-				self.subTest(corpo=corpo, extras=extras),
+				self.subTest(corpo=corpo),
 				patch.object(notification, "corpo_do_email", return_value=corpo),
-				patch.object(notification.Notification, "send_an_email") as enviar,
+				patch.object(frappe, "sendmail") as enviar,
 			):
-				alert.send_an_email(doc, {"doc": doc}, *extras)
-				self.assertEqual(enviar.call_args.args[2:], extras)
+				alert.send_notification_by_channel(doc, {"doc": doc})
+				enviar.assert_called_once()
+				self.assertEqual(enviar.call_args.kwargs["message"], esperado)
+				self.assertEqual(enviar.call_args.kwargs["cc"], ["regra@example.com"])
