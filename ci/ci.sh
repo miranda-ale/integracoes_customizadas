@@ -8,7 +8,6 @@
 #   lint-prepare                         pre-commit, semgrep
 #   commits-prepare                      commits <from> <to>
 #   server-prepare                       server-test
-#   private-sources (downloads the private apps; the only stage that gets CLM_REPO_TOKEN)
 #   audit (asks PyPI for known vulnerabilities, so it always needs network)
 #
 #   stages    checks this app has        extra     app-specific checks, when ci/app.sh defines them
@@ -26,6 +25,12 @@ SOURCES_DIR="${CI_SOURCES_DIR:-$HOME/ci-sources}" # apps already downloaded, one
 SITE="test_site" # fixed on purpose: the suite never runs on any other site
 DB_ROOT_PASSWORD="root" # throwaway database of the CI, never a real server
 BENCH_APPS=()
+
+# Everything below, ci/app.sh included, runs code that a token must never reach.
+if [ -n "${CLM_REPO_TOKEN:-}" ]; then
+	echo "ERROR: CLM_REPO_TOKEN must not reach ci/ci.sh: give it only to the checkout of the private apps" >&2
+	exit 1
+fi
 
 # shellcheck source=/dev/null
 source "$CI_DIR/app.sh"
@@ -139,34 +144,13 @@ fingerprint() {
 	) | sha256sum | cut -d' ' -f1
 }
 
+# Private apps come from SOURCES_DIR: the workflow or the local runner puts them there, so no token enters this script.
 app_url() { # <name> <repository>
 	if [ -d "$SOURCES_DIR/$1" ]; then
 		echo "$SOURCES_DIR/$1"
 	else
 		echo "https://github.com/$2.git"
 	fi
-}
-
-# The token reaches only the git that downloads each private app: it is not in the address, so it is not in the process
-# list, the logs or .git/config. No code of an app or of a package runs in this stage, and the others refuse the token.
-private_sources() {
-	local token="${CLM_REPO_TOKEN:-}" entry name repository ref private
-	unset CLM_REPO_TOKEN
-	for entry in ${BENCH_APPS[@]+"${BENCH_APPS[@]}"}; do
-		read -r name repository ref private <<<"$entry"
-		[ "$private" = "private" ] || continue
-		[ -n "$token" ] || die "$repository is private: the secret CLM_REPO_TOKEN is missing or empty"
-		step "Download $name, $ref"
-		mkdir -p "$SOURCES_DIR"
-		rm -rf "${SOURCES_DIR:?}/${name:?}"
-		# The first, empty helper drops the ones of the machine, which could store the token.
-		# shellcheck disable=SC2016
-		CI_GIT_TOKEN="$token" GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2 \
-			GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='' \
-			GIT_CONFIG_KEY_1=credential.https://github.com.helper \
-			GIT_CONFIG_VALUE_1='!f() { [ "$1" != get ] || printf "username=x-access-token\npassword=%s\n" "$CI_GIT_TOKEN"; }; f' \
-			git clone --quiet --depth 1 --branch "$ref" "https://github.com/$repository.git" "$SOURCES_DIR/$name"
-	done
 }
 
 server_prepare() {
@@ -184,7 +168,7 @@ server_prepare() {
 	for entry in ${BENCH_APPS[@]+"${BENCH_APPS[@]}"}; do
 		read -r name repository ref private <<<"$entry"
 		[ "$private" != "private" ] || [ -d "$SOURCES_DIR/$name" ] ||
-			die "$repository is private: run private-sources first"
+			die "$repository is private: download it to $SOURCES_DIR/$name first"
 		step "Get $name, $ref"
 		url="$(app_url "$name" "$repository")"
 		bench get-app --skip-assets --branch "$ref" "$name" "$url"
@@ -236,8 +220,6 @@ list_sources() {
 
 stage="${1:-}"
 [ $# -gt 0 ] && shift
-# Installs and tests run code of many packages, so none of them may see the token.
-[ "$stage" = "private-sources" ] || [ -z "${CLM_REPO_TOKEN:-}" ] || die "CLM_REPO_TOKEN is only for the stage private-sources"
 case "$stage" in
 lint-prepare) lint_prepare ;;
 pre-commit) run_pre_commit ;;
@@ -246,7 +228,6 @@ commits-prepare) commits_prepare ;;
 commits) run_commits "$@" ;;
 audit) run_audit ;;
 extra) has extra_checks || die "$APP has no extra checks"; cd "$REPO_ROOT"; extra_checks "$@" ;;
-private-sources) private_sources ;;
 server-prepare) server_prepare ;;
 server-test) server_test ;;
 stages) list_stages ;;
