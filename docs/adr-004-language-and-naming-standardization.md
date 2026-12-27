@@ -11,8 +11,8 @@ The 10 Frappe apps of the group (`clm`, `rh_brasil`, `busca_cnpj`, `integracoes_
 and migrated from Frappe v15 to v16. Until now each app followed its own conventions: Portuguese documentation,
 comments and identifiers, accented names of Reports, Workspaces and DocTypes, mixed publishers and licenses, and
 `required_apps` in different formats. The target standard is
-[`clm/docs/naming-conventions.md`](https://github.com/still-pulse/clm/blob/main/docs/naming-conventions.md) and
-[`clm/docs/fixtures-and-migrations.md`](https://github.com/still-pulse/clm/blob/main/docs/fixtures-and-migrations.md)
+[naming-conventions.md](https://github.com/still-pulse/pulse_platform/blob/develop/docs/standards/naming-conventions.md) and
+[fixtures-and-migrations.md](https://github.com/still-pulse/pulse_platform/blob/develop/docs/standards/fixtures-and-migrations.md)
 (repository `clm`). Phase 1 covers only naming and language; renaming persisted business names (DocTypes, fieldnames,
 roles, record names) is Phase 2. Lint and CI changes are covered by [ADR-003](adr-003-lint-and-ci-standardization.md).
 

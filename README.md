@@ -1,5 +1,9 @@
 # Custom Integrations (`integracoes_customizadas`)
 
+> **Developers and agents:** before any change, read
+> [pulse_platform/docs/START-HERE.md](https://github.com/still-pulse/pulse_platform/blob/develop/docs/START-HERE.md)
+> (private repository). See [AGENTS.md](AGENTS.md).
+
 A set of ERPNext/HRMS integrations and customizations. Current version: **4.1.0** (see
 [CHANGELOG.md](CHANGELOG.md)). The app bundles four areas that share some services (for example `busca_cnpj` in the
 Bionexo import and the `clm` e-mail layout):

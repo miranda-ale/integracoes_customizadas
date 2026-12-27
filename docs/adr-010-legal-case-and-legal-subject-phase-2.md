@@ -9,7 +9,7 @@
 [ADR-009](adr-009-legal-case-children-and-datajud-phase-2.md) (wave 3) renamed seven child tables of the legal case and
 the DataJud DocTypes, and left the parent `Processo Judicial`, its children `Processo Judicial Assunto` and
 `Processo Judicial Movimento` and the catalogue `Assunto Judicial` for this wave, because `rh_brasil`
-(`separation_history.py`) reads them by name. The standard is the one of `clm/docs/naming-conventions.md` ("Domain
+(`separation_history.py`) reads them by name. The standard is the one of [naming-conventions.md](https://github.com/still-pulse/pulse_platform/blob/develop/docs/standards/naming-conventions.md) ("Domain
 prefixes" and "Renaming persisted names"): `Integ` prefix, English, ASCII, singular Title Case, child tables ending in
 `Item`.
 
