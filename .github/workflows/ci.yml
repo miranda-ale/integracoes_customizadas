@@ -84,7 +84,7 @@ jobs:
           printf '%s\n' '[client]' 'skip-ssl' > ~/.my.cnf
 
       - name: Get clm (private)
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7, fixed because it gets the token
         with:
           repository: still-pulse/clm
           ref: develop
@@ -93,7 +93,7 @@ jobs:
           persist-credentials: false
 
       - name: Get rh_brasil (private)
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7, fixed because it gets the token
         with:
           repository: still-pulse/rh_brasil
           ref: develop
