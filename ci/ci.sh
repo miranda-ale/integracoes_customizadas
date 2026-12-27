@@ -27,6 +27,8 @@ BENCH_APPS=()
 
 # shellcheck source=/dev/null
 source "$CI_DIR/app.sh"
+# The local runner shares the tools between apps, so what depends on the app has its name.
+RULES_DIR="$TOOLS_DIR/semgrep-rules-$APP"
 
 step() { printf '\n==> %s\n' "$*"; }
 die() {
@@ -54,15 +56,13 @@ lint_prepare() {
 	step "Download the pre-commit hooks"
 	(cd "$REPO_ROOT" && "$TOOLS_DIR/lint/bin/pre-commit" install-hooks)
 	step "Download the semgrep rules"
-	rm -rf "${TOOLS_DIR:?}/semgrep-rules.new"
-	mkdir -p "$TOOLS_DIR/semgrep-rules.new"
-	git clone --quiet --depth 1 https://github.com/frappe/semgrep-rules.git "$TOOLS_DIR/semgrep-rules.new/frappe"
+	rm -rf "${RULES_DIR:?}"
+	mkdir -p "$RULES_DIR"
+	git clone --quiet --depth 1 https://github.com/frappe/semgrep-rules.git "$RULES_DIR/frappe"
 	# Source of the registry pack r/python.lang.correctness; a local copy is what lets the scan run offline.
 	git clone --quiet --depth 1 --filter=blob:none --sparse https://github.com/semgrep/semgrep-rules.git \
-		"$TOOLS_DIR/semgrep-rules.new/semgrep"
-	git -C "$TOOLS_DIR/semgrep-rules.new/semgrep" sparse-checkout set python/lang/correctness
-	rm -rf "${TOOLS_DIR:?}/semgrep-rules"
-	mv "$TOOLS_DIR/semgrep-rules.new" "$TOOLS_DIR/semgrep-rules"
+		"$RULES_DIR/semgrep"
+	git -C "$RULES_DIR/semgrep" sparse-checkout set python/lang/correctness
 }
 
 run_pre_commit() {
@@ -76,8 +76,8 @@ run_semgrep() {
 	step "semgrep, full scan"
 	cd "$REPO_ROOT"
 	PATH="$TOOLS_DIR/lint/bin:$PATH" semgrep scan --error --metrics=off \
-		--config "$TOOLS_DIR/semgrep-rules/frappe/rules" \
-		--config "$TOOLS_DIR/semgrep-rules/semgrep/python/lang/correctness" .
+		--config "$RULES_DIR/frappe/rules" \
+		--config "$RULES_DIR/semgrep/python/lang/correctness" .
 }
 
 # ---------------------------------------------------------------- commit titles
@@ -94,9 +94,10 @@ run_commits() {
 	local from="${1:?usage: ci.sh commits <from> <to>}" to="${2:?usage: ci.sh commits <from> <to>}"
 	step "Commit titles, $from..$to"
 	# The config is loaded from the tools directory because its parser preset is resolved from where the file is.
-	cp "$REPO_ROOT/commitlint.config.js" "$TOOLS_DIR/commitlint/commitlint.config.js"
+	local config="$TOOLS_DIR/commitlint/$APP.config.js"
+	cp "$REPO_ROOT/commitlint.config.js" "$config"
 	cd "$TOOLS_DIR/commitlint"
-	npx --no-install commitlint --verbose --cwd "$REPO_ROOT" --config "$TOOLS_DIR/commitlint/commitlint.config.js" \
+	npx --no-install commitlint --verbose --cwd "$REPO_ROOT" --config "$config" \
 		--from "$from" --to "$to"
 }
 
@@ -131,20 +132,31 @@ require_disposable() {
 fingerprint() {
 	(
 		cd "$REPO_ROOT"
-		cat pyproject.toml ci/app.sh
+		cat pyproject.toml ci/app.sh ci/ci.sh
 		cat package.json yarn.lock 2>/dev/null || true
 	) | sha256sum | cut -d' ' -f1
 }
 
-app_url() { # <name> <repository> [private]
+app_url() { # <name> <repository>
 	if [ -d "${CI_SOURCES_DIR:-/nonexistent}/$1" ]; then
 		echo "$CI_SOURCES_DIR/$1"
-	elif [ "${3:-}" = "private" ]; then
-		[ -n "${CLM_REPO_TOKEN:-}" ] || die "$2 is private: the secret CLM_REPO_TOKEN is missing or empty"
-		echo "https://x-access-token:${CLM_REPO_TOKEN}@github.com/$2.git"
 	else
 		echo "https://github.com/$2.git"
 	fi
+}
+
+# Lets git read the private apps with the token, which stays out of the clone address, the logs and the bench.
+allow_private_apps() {
+	local entry name repository ref private count=0
+	for entry in ${BENCH_APPS[@]+"${BENCH_APPS[@]}"}; do
+		read -r name repository ref private <<<"$entry"
+		[ "$private" = "private" ] && [ ! -d "${CI_SOURCES_DIR:-/nonexistent}/$name" ] || continue
+		[ -n "${CLM_REPO_TOKEN:-}" ] || die "$repository is private: the secret CLM_REPO_TOKEN is missing or empty"
+		export "GIT_CONFIG_KEY_$count=url.https://x-access-token:$CLM_REPO_TOKEN@github.com/$repository.git.insteadOf"
+		export "GIT_CONFIG_VALUE_$count=https://github.com/$repository.git"
+		count=$((count + 1))
+	done
+	[ "$count" -eq 0 ] || export GIT_CONFIG_COUNT="$count"
 }
 
 server_prepare() {
@@ -159,10 +171,11 @@ server_prepare() {
 		--python "$(command -v python3)" "$BENCH_DIR"
 	cd "$BENCH_DIR"
 	local entry name repository ref private url
-	for entry in "${BENCH_APPS[@]}"; do
+	allow_private_apps
+	for entry in ${BENCH_APPS[@]+"${BENCH_APPS[@]}"}; do
 		read -r name repository ref private <<<"$entry"
 		step "Get $name, $ref"
-		url="$(app_url "$name" "$repository" "$private")"
+		url="$(app_url "$name" "$repository")"
 		bench get-app --skip-assets --branch "$ref" "$name" "$url"
 	done
 	step "Get $APP from the working copy"
@@ -177,7 +190,7 @@ server_test() {
 	require_disposable
 	[ -f "$BENCH_DIR/.ci-fingerprint" ] || die "the bench is not prepared: run server-prepare first"
 	[ "$(cat "$BENCH_DIR/.ci-fingerprint")" = "$(fingerprint)" ] ||
-		die "the dependencies of $APP or ci/app.sh changed since the bench was prepared: prepare it again"
+		die "the dependencies of $APP or its ci/ folder changed since the bench was prepared: prepare it again"
 	export PATH="$TOOLS_DIR/bench/bin:$PATH" CI=Yes TYPE=server
 	cd "$BENCH_DIR"
 
