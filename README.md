@@ -213,7 +213,7 @@ bench get-app erpnext --branch version-15
 bench get-app hrms --branch version-15
 bench get-app still-pulse/clm --branch main
 bench get-app still-pulse/rh_brasil --branch main
-bench get-app still-pulse/busca_cnpj --branch main
+bench get-app miranda-ale/busca_cnpj --branch main
 bench get-app miranda-ale/integracoes_customizadas --branch main
 # optional apps of the suite: still-pulse/assinatura_eletronica, still-pulse/pulse_gestor, still-pulse/pdf_ocr,
 # still-pulse/theme_bhcl_erp_next (bhcl_theme), still-pulse/bhcl_site (all --branch main)

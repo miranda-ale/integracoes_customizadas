@@ -18,6 +18,8 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 ## Unreleased
 
+- Fix: `required_apps` points to `miranda-ale/busca_cnpj@develop`, the address of the repository (it said
+  `still-pulse/busca_cnpj`); README, `CLAUDE.md`, `docs/dependencies.md` and ADR-004 follow.
 - Phase 2 wave 5 of the DocTypes (disability type, see `docs/adr-011-disability-type-phase-2.md`): two DocTypes are
   renamed to English with the `Integ` prefix by patch `s09_rename_disability_type_doctypes` (`[pre_model_sync]`,
   idempotent): `Tipo de Deficiencia` -> `Integ Disability Type` and `Tipo de Deficiencia Item` ->
