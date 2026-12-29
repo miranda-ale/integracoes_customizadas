@@ -15,12 +15,13 @@ RE_ITEM = re.compile(r"^(\d+) Código$")
 RE_CABECALHO_RESPOSTA = re.compile(r"^Fornecedor Informações do produto")
 RE_VALORES = re.compile(r"^([\d.,]+) R\$ ?([\d.]+,\d+) R\$ ?([\d.]+,\d+) (.+)$")
 RE_FIM_PARTICIPANTE = re.compile(r"^(\d{2}/\d{2}/\d{4}) (.*?) ?([\d.]+,\d{2})$")
+# Bionexo may add the number of suppliers to the title: "Fornecedores participantes desta cotação: 7".
+RE_INICIO_PARTICIPANTES = re.compile(r"^Fornecedores participantes desta cotação(?: ?: ?\d*)?$")
 RE_CONFIRMADO = re.compile(r"^(.+) (\d+) ([\d.]+,\d{2})$")
 RE_DATA = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
 RE_DATA_CONFIRMACAO = re.compile(r"no dia (\d{2})/(\d{2})/(\d{4}) às (\d{2})h(\d{2})m")
 RE_TELEFONE = re.compile(r"^\(?\d{2}\)? ?[\d.\- ]{7,}$|^\d{6,}-\d{4}$")
 
-INICIO_PARTICIPANTES = "Fornecedores participantes desta cotação"
 INICIO_RESUMO = "Resumo dos valores por fornecedor"
 ROTULOS_RESPOSTA = ("Confirmado por:", "Observação do fornecedor:", "Justificativa de escolha:")
 CHAVES_ROTULO = {
@@ -45,7 +46,9 @@ def parse_texto(texto: str) -> dict:
 		)
 
 	dados = _cabecalho(texto, linhas)
-	i_participantes = _indice(linhas, INICIO_PARTICIPANTES, len(linhas))
+	i_participantes = next(
+		(i for i, linha in enumerate(linhas) if RE_INICIO_PARTICIPANTES.match(linha)), len(linhas)
+	)
 	dados["itens"] = _itens(linhas[:i_participantes])
 	dados["participantes"] = _participantes(linhas[i_participantes:])
 	dados["confirmados"] = _confirmados(linhas[i_participantes:])
