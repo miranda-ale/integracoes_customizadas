@@ -142,6 +142,8 @@ Há ainda recursos transversais: [normalização de cadastros em caixa alta](#no
 - **Nota Fiscal do Fornecedor** no Recebimento de Compra (número, série, chave de acesso validada, data, valor,
   anexo; editável após submeter); a Fatura de Compra herda `bill_no` e `bill_date`.
 - Relatórios **Pedidos a Receber** (botão *Receber*) e **Recebidos a Faturar** (botão *Criar Fatura*).
+- **Situação da cotação por fornecedor** gravada sempre no valor original (`Pending`/`Received`) no Pedido de Cotação,
+  para o documento continuar editável e enviável com o sistema em português.
 - Barra **Etapas do processo** (Solicitação → Cotação → Pedido → Recebimento → Fatura) nos formulários da
   cadeia; documentos sem permissão de leitura são só contados. A cadeia e as linhas brutas ficam em cache no
   servidor por até 120 s (`compras/steps_cache.py`), invalidado por qualquer gravação de um DocType da cadeia; a
