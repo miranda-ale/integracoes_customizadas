@@ -201,6 +201,16 @@ class TestParserBionexo(FrappeTestCase):
 		self.assertEqual([i["codigo"] for i in itens], ["A1", "S1", "B2", "C3", "S2"])
 		self.assertEqual([len(i["respostas"]) for i in itens], [2, 0, 1, 2, 0])
 
+	def test_titulo_dos_participantes_com_a_quantidade(self):
+		titulo = "Fornecedores participantes desta cotação"
+		texto = relatorio("X", ("A1", "B2", "C3"))
+		esperado = parse_texto(texto)
+		for sufixo in (": 3", ":3", " : 3", ":"):
+			with self.subTest(sufixo=sufixo):
+				dados = parse_texto(texto.replace(titulo, titulo + sufixo, 1))
+				self.assertEqual(dados, esperado)
+				self.assertTrue(all(r["cnpj"] for i in dados["itens"] for r in i["respostas"]))
+
 	def test_numeros_e_nomes(self):
 		self.assertEqual(numero_br("1.132,0000"), 1132.0)
 		self.assertEqual(numero_br("0,8208"), 0.8208)
