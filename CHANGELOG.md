@@ -23,6 +23,10 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
   replace the cache generation token with a single Redis `SET` after the commit.
 - The form shares the call in flight when it refreshes several times in a row (same document version);
   `procurement_steps.js` asset version `0.1.3`.
+- Bionexo import, cherry-picked from `main` (`ad5dcb2`, PR #46): the PDF reader accepts the title of the participants
+  table with the number of suppliers at the end ("Fornecedores participantes desta cotação: 7"), a format Bionexo started
+  to issue. Before, the table was not found and the import stopped on save with "Fornecedores sem CNPJ na tabela de
+  participantes do relatório".
 - The Bionexo import fixes of `main` (`e2d4acb`, `ab4b780`, `81776a0`) were already brought by PR #23 (v4.1.1 below).
 
 ## Unreleased
