@@ -144,7 +144,10 @@ run_audit() {
 	venv audit "pip-audit==$PIP_AUDIT_VERSION"
 	step "pip-audit on the app's dependencies"
 	cd "$REPO_ROOT"
-	"$TOOLS_DIR/audit/bin/pip-audit" --desc on .
+	# Exception, owner decision of 2026-12-29 (still-pulse/pulse_platform#41): this advisory only. Pillow, all versions
+	# up to 13.0.0, CVE-2026-137940: no fixed version yet; it needs an ImageMath integer divide or modulo.
+	# Remove --ignore-vuln as soon as a fixed Pillow version exists.
+	"$TOOLS_DIR/audit/bin/pip-audit" --desc on --ignore-vuln GHSA-rr9w-vmjp-9cg9 .
 }
 
 # ---------------------------------------------------------------- server tests
