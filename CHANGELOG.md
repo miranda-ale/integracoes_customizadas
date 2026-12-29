@@ -4,6 +4,10 @@ Versões e datas seguem as tags do repositório (`vMAJOR.MINOR.PATCH`). A atribu
 
 ## Não lançado
 
+- Pedido de Cotação não trava mais depois de registrar a cotação do fornecedor: o ERPNext gravava a situação traduzida
+  ("Pendente"/"Recebido"), fora das opções do campo, e o documento não podia mais ser salvo nem enviado por e-mail.
+  `compras/situacao_cotacao.py` mantém o valor original e o patch `normalizar_situacao_cotacao_fornecedor` corrige os
+  registros existentes.
 - Barra "Etapas do processo" de compras (`get_purchase_steps`) com cache no servidor (`compras/steps_cache.py`):
   guarda só a cadeia e as linhas brutas (sem dado de permissão), TTL de 120 s e chave por documento. A permissão de
   leitura do documento pedido é conferida antes de ler o cache e o filtro por documento (`restricted`) roda a cada

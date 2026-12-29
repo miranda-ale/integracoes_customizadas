@@ -218,6 +218,20 @@ for _doctype in (
 		_handlers = [_handlers] if isinstance(_handlers, str) else list(_handlers)
 		doc_events[_doctype][_event] = [*_handlers, "integracoes_customizadas.compras.steps_cache.invalidate"]
 
+# O ERPNext grava a situação do fornecedor traduzida e o Pedido de Cotação trava (compras/situacao_cotacao.py)
+for _doctype, _event, _handler in (
+	("Supplier Quotation", "on_submit", "normalizar_apos_cotacao"),
+	("Supplier Quotation", "on_cancel", "normalizar_apos_cotacao"),
+	("Request for Quotation", "before_validate", "normalizar_pedido"),
+	("Request for Quotation", "before_update_after_submit", "normalizar_pedido"),
+):
+	_handlers = doc_events.setdefault(_doctype, {}).get(_event, [])
+	_handlers = [_handlers] if isinstance(_handlers, str) else list(_handlers)
+	doc_events[_doctype][_event] = [
+		*_handlers,
+		f"integracoes_customizadas.compras.situacao_cotacao.{_handler}",
+	]
+
 # Scheduled Tasks
 # ---------------
 
