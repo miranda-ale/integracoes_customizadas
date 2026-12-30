@@ -268,6 +268,20 @@ for _doctype in (
 			"integracoes_customizadas.procurement.steps_cache.invalidate",
 		]
 
+# ERPNext stores the supplier status translated and the Request for Quotation locks up (procurement/quotation_status.py)
+for _doctype, _event, _handler in (
+	("Supplier Quotation", "on_submit", "normalize_after_quotation"),
+	("Supplier Quotation", "on_cancel", "normalize_after_quotation"),
+	("Request for Quotation", "before_validate", "normalize_request"),
+	("Request for Quotation", "before_update_after_submit", "normalize_request"),
+):
+	_handlers = doc_events.setdefault(_doctype, {}).get(_event, [])
+	_handlers = [_handlers] if isinstance(_handlers, str) else list(_handlers)
+	doc_events[_doctype][_event] = [
+		*_handlers,
+		f"integracoes_customizadas.procurement.quotation_status.{_handler}",
+	]
+
 # Scheduled Tasks
 # ---------------
 
