@@ -1,10 +1,15 @@
-# Copyright (c) 2026, BHCL and contributors
+# Copyright (c) 2026, StillPulse Tecnologia LTDA and contributors
 # For license information, please see license.txt
 """Supplier quotation status (`quote_status`) on Request for Quotation suppliers, always the original value.
 
 ERPNext v15 writes `_("Pending")`/`_("Received")` when a Supplier Quotation is submitted or cancelled. With a
 Portuguese user the stored value is "Pendente"/"Recebido", outside the Select options, and the Request for Quotation
 can no longer be saved or e-mailed. Translation belongs to the screen: here the value goes back to English.
+
+"Update Items" on a submitted Supplier Quotation writes the translated status after those events. It stays until the
+Request for Quotation is saved or e-mailed; the e-mail saves only the supplier row, hence the row events.
+
+Workaround for an ERPNext defect: remove it once ERPNext stops storing the translated value.
 """
 
 import frappe
@@ -43,6 +48,10 @@ def normalize_after_quotation(doc, method=None):
 
 def normalize_request(doc, method=None):
 	"""Request for Quotation before_validate / before_update_after_submit: covers values already translated."""
-	originals = originals_by_translation()
 	for row in doc.get("suppliers") or []:
-		row.quote_status = originals.get(row.quote_status, row.quote_status)
+		normalize_row(row)
+
+
+def normalize_row(doc, method=None):
+	"""Supplier row saved on its own, as the e-mail does: before_validate (draft) or before_update_after_submit."""
+	doc.quote_status = originals_by_translation().get(doc.quote_status, doc.quote_status)

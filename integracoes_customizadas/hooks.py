@@ -274,6 +274,8 @@ for _doctype, _event, _handler in (
 	("Supplier Quotation", "on_cancel", "normalize_after_quotation"),
 	("Request for Quotation", "before_validate", "normalize_request"),
 	("Request for Quotation", "before_update_after_submit", "normalize_request"),
+	("Request for Quotation Supplier", "before_validate", "normalize_row"),
+	("Request for Quotation Supplier", "before_update_after_submit", "normalize_row"),
 ):
 	_handlers = doc_events.setdefault(_doctype, {}).get(_event, [])
 	_handlers = [_handlers] if isinstance(_handlers, str) else list(_handlers)

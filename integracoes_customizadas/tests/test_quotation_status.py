@@ -1,4 +1,4 @@
-# Copyright (c) 2026, BHCL and contributors
+# Copyright (c) 2026, StillPulse Tecnologia LTDA and contributors
 # For license information, please see license.txt
 from pathlib import Path
 from unittest.mock import call, patch
@@ -6,7 +6,7 @@ from unittest.mock import call, patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from integracoes_customizadas.patches import normalizar_situacao_cotacao_fornecedor as status_patch
+from integracoes_customizadas.patches import normalize_supplier_quotation_status as status_patch
 from integracoes_customizadas.procurement import quotation_status as qs
 
 MODULE = "integracoes_customizadas.procurement.quotation_status."
@@ -27,6 +27,14 @@ class TestQuotationStatus(FrappeTestCase):
 
 	def test_request_without_suppliers(self):
 		qs.normalize_request(frappe._dict())
+
+	def test_supplier_row_saved_alone_goes_back_to_the_original_value(self):
+		# The e-mail saves only the row: a submitted one runs before_update_after_submit, a draft one before_validate.
+		for event in ("before_validate", "before_update_after_submit"):
+			with self.subTest(event=event):
+				row = frappe.get_doc({"doctype": qs.TABLE, "quote_status": "Recebido"})
+				row.run_method(event)
+				self.assertEqual(row.quote_status, "Received")
 
 	def test_quotation_normalizes_only_translated_rows_of_the_supplier(self):
 		doc = frappe._dict(
@@ -59,6 +67,8 @@ class TestQuotationStatus(FrappeTestCase):
 			("Supplier Quotation", "on_cancel", "normalize_after_quotation"),
 			("Request for Quotation", "before_validate", "normalize_request"),
 			("Request for Quotation", "before_update_after_submit", "normalize_request"),
+			(qs.TABLE, "before_validate", "normalize_row"),
+			(qs.TABLE, "before_update_after_submit", "normalize_row"),
 		):
 			with self.subTest(doctype=doctype, event=event):
 				self.assertIn(MODULE + handler, frappe.get_doc_hooks()[doctype][event])
@@ -74,6 +84,6 @@ class TestQuotationStatus(FrappeTestCase):
 			],
 		)
 
-	def test_patch_is_registered_once_under_the_name_used_on_main(self):
+	def test_patch_is_registered_once(self):
 		lines = Path(frappe.get_app_path("integracoes_customizadas", "patches.txt")).read_text().splitlines()
 		self.assertEqual(lines.count(status_patch.__name__), 1)
