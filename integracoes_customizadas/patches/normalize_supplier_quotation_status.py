@@ -6,7 +6,7 @@ from integracoes_customizadas.procurement.quotation_status import FIXED_TRANSLAT
 def execute():
 	"""Replace "Pendente"/"Recebido" with "Pending"/"Received" on existing Request for Quotation suppliers.
 
-	The module keeps the name it has on `main`, so a site that already ran it there does not run it again.
+	Safe to repeat: after the first run no row holds the translated values.
 	"""
 	for translated, original in FIXED_TRANSLATIONS.items():
 		frappe.db.set_value(
