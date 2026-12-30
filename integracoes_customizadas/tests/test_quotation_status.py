@@ -6,8 +6,8 @@ from unittest.mock import call, patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from integracoes_customizadas.procurement import quotation_status as qs
 from integracoes_customizadas.patches import normalizar_situacao_cotacao_fornecedor as status_patch
+from integracoes_customizadas.procurement import quotation_status as qs
 
 MODULE = "integracoes_customizadas.procurement.quotation_status."
 
