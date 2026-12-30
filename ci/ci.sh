@@ -269,10 +269,25 @@ server_test() {
 	done | tar -C "$REPO_ROOT" --null -T - -cf - | tar -C "apps/$APP" -xf -
 
 	step "Create $SITE"
-	mariadb --host 127.0.0.1 --port 3306 -u root "-p$DB_ROOT_PASSWORD" -e \
+	# No password goes as an argument: the process list of the host shows them, and bench also logs them.
+	MYSQL_PWD="$DB_ROOT_PASSWORD" mariadb --host 127.0.0.1 --port 3306 -u root -e \
 		"SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 	rm -rf "sites/${SITE:?}"
-	bench new-site --db-root-password "$DB_ROOT_PASSWORD" --admin-password admin "$SITE"
+	# new-site without the bench command: this one Python reads the passwords from its standard input and hands them to
+	# the command in memory, so no process has them in its command line or environment. No new session: Ctrl+C and the
+	# signals of a timeout reach it and everything it starts. The trap keeps this script waiting for it after a TERM:
+	# otherwise a "timeout -k" sees the script gone and never sends the KILL to what is left.
+	trap 'exit 143' TERM
+	printf '%s\n' "$DB_ROOT_PASSWORD" admin | (
+		cd sites
+		exec ../env/bin/python -c '
+import sys
+from frappe.commands.site import new_site
+root, admin = sys.stdin.read().splitlines()
+new_site.main(["--db-root-password", root, "--admin-password", admin, sys.argv[1]])
+' "$SITE"
+	)
+	trap - TERM
 	server_site
 	step "Run the tests of $APP"
 	bench --site "$SITE" run-tests --app "$APP" 2>&1 | tee "$BENCH_DIR/tests.log"
