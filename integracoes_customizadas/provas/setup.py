@@ -87,6 +87,8 @@ def after_migrate():
 @frappe.whitelist()
 def criar_custom_fields_edital():
 	"""Método whitelisted para criar Custom Fields manualmente via console ou API."""
+	frappe.only_for("System Manager")
+
 	try:
 		create_edital_custom_fields()
 		remover_link_prova_edital_invalido()

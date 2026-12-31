@@ -6,6 +6,7 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 ## Unreleased — Permission checks
 
 - Provas: exam and notice methods require permission.
+- Provas: creating the notice Custom Fields by hand requires the `System Manager` role.
 
 ## Unreleased — Frappe v16 compatibility, still running on v15
 
