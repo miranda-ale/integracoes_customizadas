@@ -391,6 +391,7 @@ def gerar_blog(edital_name: str):
 def get_candidatos_por_etapa(edital_name: str, etapa: str | None = None):
 	"""Retorna candidatos agrupados por etapa."""
 	doc = frappe.get_doc("Integ Notice", edital_name)
+	doc.check_permission("read")
 
 	resultado = {}
 	for candidato in doc.candidatos:

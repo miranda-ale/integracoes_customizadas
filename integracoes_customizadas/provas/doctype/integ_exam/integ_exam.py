@@ -143,6 +143,8 @@ def get_questoes_disponiveis(
 	Returns:
 		Lista de questões com informações resumidas
 	"""
+	frappe.has_permission("Integ Exam", "write", throw=True)
+
 	filters = {"ativo": 1}
 
 	# Filtros opcionais
@@ -163,6 +165,7 @@ def get_questoes_disponiveis(
 	questoes_ja_adicionadas = []
 	if prova_name and frappe.db.exists("Integ Exam", prova_name):
 		prova = frappe.get_doc("Integ Exam", prova_name)
+		prova.check_permission("write")
 		questoes_ja_adicionadas = [q.questao for q in prova.questoes]
 
 	# Filtra questões aplicáveis ao cargo (se fornecido)
@@ -230,6 +233,8 @@ def gerar_questoes_automaticas(
 			- total_adicionadas: Total de questões adicionadas
 			- avisos: Lista de avisos (se houver)
 	"""
+	frappe.has_permission("Integ Exam", "write", throw=True)
+
 	# Parse JSON se configuracoes vier como string
 	if isinstance(configuracoes, str):
 		configuracoes = json.loads(configuracoes)

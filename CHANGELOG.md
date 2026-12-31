@@ -3,6 +3,10 @@
 Versions and dates follow the repository tags (`vMAJOR.MINOR.PATCH`). The attribution of the WhatsApp items to
 versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 (untagged) have no breakdown.
 
+## Unreleased — Permission checks
+
+- Provas: exam and notice methods require permission.
+
 ## Unreleased — Frappe v16 compatibility, still running on v15
 
 - Notification e-mails: `send_an_email` accepts the third argument that Frappe v16 passes. Without it no Notification of

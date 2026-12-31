@@ -79,7 +79,9 @@ def get_data(filters):
 @frappe.whitelist()
 def get_filter_options():
 	"""Retorna opções para os filtros do relatório."""
-	editais = frappe.get_all("Integ Notice", fields=["name", "titulo"])
+	frappe.has_permission("Integ Notice", "read", throw=True)
+
+	editais = frappe.get_list("Integ Notice", fields=["name", "titulo"], limit_page_length=0)
 	etapas = frappe.get_all("Interview Round", fields=["name"])
 
 	return {
