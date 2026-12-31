@@ -1,5 +1,7 @@
 """The provas methods require permission on the exam or the notice."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -11,6 +13,7 @@ from integracoes_customizadas.provas.report.integ_candidates_by_stage import (
 
 NO_ROLE_USER = "provas-no-role@example.com"
 MANAGER_USER = "provas-hr-manager@example.com"
+READER_USER = "provas-hr-user@example.com"
 NOTICE = "TEST-PROVAS-PERMISSION"
 
 
@@ -28,6 +31,7 @@ class TestProvasPermissions(FrappeTestCase):
 		super().setUpClass()
 		_make_user(NO_ROLE_USER)
 		_make_user(MANAGER_USER, "HR Manager")
+		_make_user(READER_USER, "HR User")
 		notice = frappe.new_doc("Integ Notice")
 		notice.name = NOTICE
 		notice.titulo = NOTICE
@@ -40,6 +44,34 @@ class TestProvasPermissions(FrappeTestCase):
 		frappe.set_user(NO_ROLE_USER)
 		with self.assertRaises(frappe.PermissionError):
 			method(*args, **kwargs)
+
+	def assert_requires_write(self, method, *args):
+		for user in (NO_ROLE_USER, READER_USER):
+			with self.subTest(user=user):
+				frappe.set_user(user)
+				with self.assertRaises(frappe.PermissionError):
+					method(*args)
+
+	def assert_allowed_with_write(self, document_method, method, *args):
+		frappe.set_user(MANAGER_USER)
+		with patch.object(integ_notice.IntegNotice, document_method) as called:
+			method(*args)
+		called.assert_called_once()
+
+	def test_candidate_import_requires_write_permission(self):
+		self.assert_requires_write(integ_notice.importar_candidatos, NOTICE)
+		self.assert_allowed_with_write(
+			"importar_candidatos_da_vaga", integ_notice.importar_candidatos, NOTICE
+		)
+
+	def test_candidate_advance_requires_write_permission(self):
+		args = (NOTICE, [], None)
+		self.assert_requires_write(integ_notice.avancar_candidatos, *args)
+		self.assert_allowed_with_write("avancar_candidatos", integ_notice.avancar_candidatos, *args)
+
+	def test_blog_publication_requires_write_permission(self):
+		self.assert_requires_write(integ_notice.gerar_blog, NOTICE)
+		self.assert_allowed_with_write("gerar_publicacao_blog", integ_notice.gerar_blog, NOTICE)
 
 	def test_available_questions_require_permission(self):
 		self.assert_requires_permission(integ_exam.get_questoes_disponiveis)
