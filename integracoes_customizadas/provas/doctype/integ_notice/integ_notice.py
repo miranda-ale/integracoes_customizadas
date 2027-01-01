@@ -356,6 +356,7 @@ class IntegNotice(Document):
 def importar_candidatos(edital_name: str):
 	"""Método whitelisted para importar candidatos da vaga."""
 	doc = frappe.get_doc("Integ Notice", edital_name)
+	doc.check_permission("write")
 	return doc.importar_candidatos_da_vaga()
 
 
@@ -377,6 +378,7 @@ def avancar_candidatos(
 	enviar_email = bool(int(enviar_email))
 
 	doc = frappe.get_doc("Integ Notice", edital_name)
+	doc.check_permission("write")
 	return doc.avancar_candidatos(candidatos, proxima_etapa, criar_interview, enviar_email)
 
 
@@ -384,6 +386,7 @@ def avancar_candidatos(
 def gerar_blog(edital_name: str):
 	"""Método whitelisted para gerar publicação no blog."""
 	doc = frappe.get_doc("Integ Notice", edital_name)
+	doc.check_permission("write")
 	return doc.gerar_publicacao_blog()
 
 
@@ -391,6 +394,7 @@ def gerar_blog(edital_name: str):
 def get_candidatos_por_etapa(edital_name: str, etapa: str | None = None):
 	"""Retorna candidatos agrupados por etapa."""
 	doc = frappe.get_doc("Integ Notice", edital_name)
+	doc.check_permission("read")
 
 	resultado = {}
 	for candidato in doc.candidatos:
