@@ -165,6 +165,10 @@ There are also cross-cutting features: [uppercase normalization of records](#rec
 
 - **Supplier Nota Fiscal** on the Purchase Receipt (number, series, validated access key, date, amount, attachment;
   editable after submit); the Purchase Invoice inherits `bill_no` and `bill_date`.
+- **Supplier quotation status** on the Request for Quotation goes back to `Pending`/`Received`, so the document stays
+  editable and e-mailable with the system in Portuguese. *Update Items* on a submitted Supplier Quotation can leave it
+  translated until the Request for Quotation is next saved or e-mailed. This works around an ERPNext defect and is to
+  be removed once ERPNext is fixed.
 - Reports **Integ Orders to Receive** (*Receive* button) and **Integ Received Not Invoiced** (*Create Invoice* button).
 - **Process stages** bar (Request → Quotation → Order → Receipt → Invoice) on the chain forms; documents without read
   permission are only counted. The chain and the raw rows are cached on the server for up to 120 s

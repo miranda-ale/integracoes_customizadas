@@ -14,6 +14,10 @@ versions v1.14.0–v1.17.x follows the commit messages; tag v1.12.0 and v1.13.0 
 
 ## Unreleased — Production hotfixes brought from main
 
+- Request for Quotation no longer locks up after a supplier quotation is registered: ERPNext stored the status
+  translated ("Pendente"/"Recebido"), outside the field options, and the document could not be saved or e-mailed.
+  `procurement/quotation_status.py` puts the original value back, also when the e-mail saves only the supplier row, and
+  a patch fixes existing records (brought from `main`). Workaround to remove once ERPNext is fixed.
 - Cherry-picked from `main` (`5ddb222`, PR #32) and adapted to the Phase 2 names (`procurement/`, `procurement_steps.js`):
   the purchasing "Etapas do processo" bar (`get_purchase_steps`) is cached on the server (`procurement/steps_cache.py`).
   Only the chain and the raw rows are stored (no permission data), with a 120 s TTL and one key per document. Read
