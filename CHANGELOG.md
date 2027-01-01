@@ -2,8 +2,9 @@
 
 Versões e datas seguem as tags do repositório (`vMAJOR.MINOR.PATCH`). A atribuição dos itens de WhatsApp às versões v1.14.0–v1.17.x segue as mensagens de commit; a tag v1.12.0 e a v1.13.0 (sem tag) não têm detalhamento.
 
-## Não lançado
+## v4.1.2 — Provas, importação Bionexo e compras · 2026-12-31
 
+- Provas: os métodos de provas e editais passam a exigir permissão, e a criação manual dos campos de edital exige o papel `System Manager`.
 - Importação Bionexo: a leitura do PDF aceita o título da tabela de participantes com a quantidade no final
   ("Fornecedores participantes desta cotação: 7"), formato que o Bionexo passou a emitir. Antes, a tabela não era
   encontrada e a importação parava com "Fornecedores sem CNPJ na tabela de participantes do relatório".

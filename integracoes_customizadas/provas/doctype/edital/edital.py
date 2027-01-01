@@ -352,6 +352,7 @@ class Edital(Document):
 def importar_candidatos(edital_name):
 	"""Método whitelisted para importar candidatos da vaga."""
 	doc = frappe.get_doc("Edital", edital_name)
+	doc.check_permission("write")
 	return doc.importar_candidatos_da_vaga()
 
 
@@ -367,6 +368,7 @@ def avancar_candidatos(edital_name, candidatos, proxima_etapa, criar_interview=1
 	enviar_email = bool(int(enviar_email))
 
 	doc = frappe.get_doc("Edital", edital_name)
+	doc.check_permission("write")
 	return doc.avancar_candidatos(candidatos, proxima_etapa, criar_interview, enviar_email)
 
 
@@ -374,6 +376,7 @@ def avancar_candidatos(edital_name, candidatos, proxima_etapa, criar_interview=1
 def gerar_blog(edital_name):
 	"""Método whitelisted para gerar publicação no blog."""
 	doc = frappe.get_doc("Edital", edital_name)
+	doc.check_permission("write")
 	return doc.gerar_publicacao_blog()
 
 
@@ -381,6 +384,7 @@ def gerar_blog(edital_name):
 def get_candidatos_por_etapa(edital_name, etapa=None):
 	"""Retorna candidatos agrupados por etapa."""
 	doc = frappe.get_doc("Edital", edital_name)
+	doc.check_permission("read")
 
 	resultado = {}
 	for candidato in doc.candidatos:
